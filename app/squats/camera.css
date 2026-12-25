@@ -20,3 +20,76 @@
 .squats article p{max-width:400px}
 @media(max-height:700px){.squats header{min-height:64px;padding:6px 0}.view{height:42svh}.squats article{padding:10px}}
 
+/* A single stage keeps the video, pose canvas and controls aligned. */
+.squats.live{
+  --pad:clamp(8px,1.7vmin,22px);
+  --edge:clamp(8px,1.8vmin,18px);
+  --avatar:clamp(48px,10dvh,110px);
+  position:fixed;inset:0;padding:0;max-width:none;
+  width:min(calc(100vw - 2 * var(--pad)),calc((100dvh - 2 * var(--pad)) * 9 / 16));
+  aspect-ratio:9/16;max-height:calc(100dvh - 2 * var(--pad));container-type:inline-size;
+  border-radius:clamp(16px,3vmin,32px);overflow:hidden;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 35%,#614139,#281d22);color:#fffaf0;
+  box-shadow:0 0 0 2px #351d21;
+}
+.live .view{position:absolute;inset:0;height:100%;margin:0;background:none;border-radius:0;z-index:-2}
+.live .view video,.live .view canvas{object-fit:cover}
+.live:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#160e16a8,transparent 26%,transparent 65%,#160e16a8)}
+.live header{position:absolute;inset:var(--edge) var(--edge) auto;background:none;min-height:0;padding:0;pointer-events:none}
+.live header b{font-size:clamp(18px,2.4vw,32px);text-shadow:0 2px 6px #0008}
+.live header span,.live .score span{color:#ffae68}
+.live .stop{pointer-events:auto;border-color:#fff8ec;box-shadow:0 2px 8px #0004;border-radius:40px;font-size:16px;min-height:44px}
+.live .score{position:absolute;top:var(--edge);left:50%;transform:translateX(-50%);margin:0;background:#23171cea;border:1px solid #ffffff40;border-radius:22px;padding:10px 0;min-width:36%}
+.live .score div{padding:0 clamp(10px,2vw,36px);white-space:nowrap}
+.live .score div+div{border-color:#fff3}
+.live .score small,.live .coach small,.live article small{color:#ffbb83}
+.live .score strong{font-size:clamp(24px,4.5vmin,42px)}
+.live .coach{display:contents}
+.live .coach canvas{
+  position:absolute;left:calc(var(--edge) + var(--avatar) / 2);
+  top:calc(100% - var(--edge) - var(--avatar) / 2);
+  width:var(--avatar);transform:translate(-50%,-50%);border:3px solid #fff4d6;
+  box-shadow:0 0 0 3px #ff833f,0 6px 20px #0005;
+  transition:top .38s cubic-bezier(.2,.8,.25,1),left .38s cubic-bezier(.2,.8,.25,1),transform .38s ease;
+}
+.live.speaking .coach canvas{left:50%;top:48%;transform:translate(-50%,-50%) scale(1.65);transition-duration:.24s}
+.live .coach>div,.live article:not([hidden]){
+  position:absolute;bottom:var(--edge);left:calc(2 * var(--edge) + var(--avatar));
+  width:max-content;max-width:calc(100% - var(--avatar) - 3 * var(--edge));
+  padding:12px 18px;border-radius:18px;background:#201519e8;border:1px solid #fff3;
+  color:#fffaf0;box-shadow:none;overflow-wrap:anywhere;
+}
+.live.speaking .coach>div,.live article:not([hidden]){left:50%;transform:translateX(-50%);text-align:center;max-width:min(90%,680px)}
+.live .coach footer{color:#fff1d9;font-size:14px}
+.live .coach p{font-size:clamp(14px,2.2vmin,19px)}
+.live .coach h1{font-size:clamp(18px,3.2vmin,30px)}
+.live article[hidden],.live article footer,.live article p{display:none}
+@container (min-width:1px){
+  .live header b{display:none}
+  .live header{justify-content:flex-end}
+  .live .stop{padding:8px 12px;font-size:14px}
+  .live .score{top:var(--edge);left:var(--edge);transform:none;width:calc(100% - 2 * var(--edge) - 88px);padding:4px 0;border-radius:16px}
+  .live .score div{padding:0 4px}
+  .live.speaking .coach canvas{top:48%;transform:translate(-50%,-50%) scale(1.85)}
+  .live .coach>div{padding:10px 12px}
+  .live .coach small{font-size:10px;letter-spacing:.3px}
+  .live .score strong{font-size:clamp(18px,7cqw,36px)}
+  .live .score small{font-size:clamp(7px,2cqw,12px);letter-spacing:0}
+  .live .coach p{font-size:clamp(12px,3.8cqw,18px)}
+  .live .coach h1{font-size:clamp(16px,5cqw,26px)}
+  .live .score strong span{font-size:14px}
+}
+@container (max-width:310px){
+  .live header b,.live .coach small,.live .coach footer{display:none}
+  .live header{justify-content:flex-end}
+  .live .score{padding:3px 0;width:calc(100% - 2 * var(--edge) - 68px);grid-template-columns:1fr 1fr}
+  .live .score div:last-child{display:none}
+  .live .stop{padding:4px 6px;font-size:12px}
+  .live .score strong span{font-size:12px}
+  .live .score small{font-size:7px}
+  .live .coach h1{font-size:14px}
+  .live .coach>div{padding:6px 12px}
+  .live.speaking .coach canvas{transform:translate(-50%,-50%) scale(1.18)}
+}
+@media(prefers-reduced-motion:reduce){.live .coach canvas{transition:none}}
+

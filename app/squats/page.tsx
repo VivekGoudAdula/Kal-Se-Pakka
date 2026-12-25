@@ -83,7 +83,7 @@ export default function Squats(){
         try{await coach.prepare()}catch{return fail("Couldn’t load Mummy’s voice. Check your connection and retry.")}
         if(ended)return;
       }
-      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720}}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:{facingMode:"user",width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}}});
       if(ended){stream.getTracks().forEach(t=>t.stop());return}
       stream.getVideoTracks()[0].onended=()=>fail("Camera disconnected. Please reconnect and retry.");
       if(coach){
@@ -164,7 +164,7 @@ export default function Squats(){
     }catch{fail("Couldn’t load pose tracking. Check your connection and reload.")}
   }
 
-  return <main className="squats">
+  return <main className={"squats"+(active||speech?" live":"")+(speech?" speaking":"")}>
     <header><b>Kal Se Pakka<span>.</span></b>{active||speech?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/">← Voice practice</Link>}</header>
     <div className="score">
       <div><small>FULL SQUATS</small><strong>{stats.full}{guided&&<span> / 12</span>}</strong></div>
@@ -176,15 +176,15 @@ export default function Squats(){
         line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
       <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":"MUMMY COACH"}</small>
         <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
-        <p>{positioning?"Take your time. Stand sideways with your shoulder, hip and ankle visible.":pause?"Counting is on hold.":lines[line][0]}</p>
-        {!pause && !positioning && <footer>{lines[line][2]}</footer>}
+        {(!active||speech||positioning||heard) && <p>{positioning?"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:lines[line][0]}</p>}
+        {!pause && !positioning && (!active||speech) && <footer>{lines[line][2]}</footer>}
       </div>
     </div>}
-    <div className="view" hidden={!active}>
+    <div className="view" hidden={!active&&!speech}>
       <video ref={player} autoPlay muted playsInline/>
       <canvas ref={overlay} aria-hidden="true"/>
     </div>
-    <article>
+    <article hidden={guided && (active||!!speech)}>
       {!guided && <><small>CAMERA PRACTICE · MIC OFF</small>
       <h1 aria-live="polite">{state==="loading"?"Starting camera…":state==="stopped"?"Camera off":stats.hint}</h1></>}
       {heard && <p className="heard">You · {heard}</p>}
@@ -193,7 +193,7 @@ export default function Squats(){
       {!active && <><p>Mummy counts 12 full squats. Speak anytime to pause. Say “bas ho gaya” to end. Voice clips go to Sarvam.</p>
         <button onClick={()=>begin(true)}>Start workout →</button>
         <button className="practice" onClick={()=>begin(false)}>Start camera only</button></>}
-      {active && <p>{positioning?"Wait for Mummy’s ready cue before starting.":guided?"Speak over Mummy to pause. Use Stop if she misses you.":"Return to standing to count each rep."}</p>}
+      {active && <p>Return to standing to count each rep.</p>}
       <footer>Estimated depth · Stay within your comfortable range.<br/>Camera frames stay on this device.</footer>
     </article>
   </main>;

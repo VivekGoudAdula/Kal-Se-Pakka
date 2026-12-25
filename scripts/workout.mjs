@@ -58,6 +58,29 @@ try{
     console.log(label,"both tracks released");
   };
   await begin();
+  if(process.argv.includes("--layout")){
+    const avatar=page.locator(".coach canvas");
+    await page.locator(".speaking").waitFor();
+    await page.waitForTimeout(320);
+    const centered=await avatar.boundingBox();
+    assert(Math.abs(centered.x+centered.width/2-195)<4);
+    for(const [width,height] of [[390,844],[1366,768],[844,390]]){
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(450);
+      const box=await avatar.boundingBox();
+      const stage=await page.locator(".view").boundingBox();
+      assert(Math.abs(stage.width/stage.height-9/16)<.01);
+      const speaking=await page.locator(".speaking").count();
+      if(speaking)assert(Math.abs(box.x+box.width/2-width/2)<4);
+      await page.screenshot({path:".next/stage-"+width+".png"});
+    }
+    await page.waitForTimeout(3000);
+    const resting=await avatar.boundingBox();
+    const stage=await page.locator(".view").boundingBox();
+    assert(resting.x-stage.x<25 && resting.y>240);
+    await page.locator(".stop").click();
+    console.log("Workout stage and return passed");
+  }else{
   await page.waitForFunction(()=>document.querySelector(".score div:last-child strong").innerText.includes("°"));
   await page.screenshot({path:".next/live-workout.png"});
   await speak("excuse");
@@ -80,4 +103,5 @@ try{
   await begin();
   await page.locator(".stop").click();
   await stopped("Set stopped");
+  }
 }finally{await browser.close()}
