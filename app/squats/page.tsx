@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import Home from "./Home";
+import {cleanName,greeting,welcomeBuffer,savedWelcome,forgetWelcome} from "../../lib/welcome";
 import {useEffect,useRef,useState} from "react";
 import type {PoseLandmarker} from "@mediapipe/tasks-vision";
 import {Counter,measure,Setup} from "../../lib/squats";
@@ -24,6 +25,11 @@ export default function Squats(){
   const [pause,status]=useState("");
   const [heard,transcript]=useState("");
   const [ending,finish]=useState("");
+  const [name,rename]=useState("");
+  const [personal,personalize]=useState("");
+  const [progress,advance]=useState(0);
+  const [notice,notify]=useState("");
+  const caption=line==="ready"&&personal?greeting(personal):lines[line];
   const active=state==="loading"||state==="tracking";
   function stop(){
     cancel.current();
@@ -31,13 +37,16 @@ export default function Squats(){
     set("stopped");
   }
   useEffect(()=>{
-    function hide(){if(document.hidden)stop()}
+    rename(savedWelcome()?.name||"");
+    function hide(){if(document.hidden && player.current?.closest(".live"))stop()}
     document.addEventListener("visibilitychange",hide);
     return ()=>{document.removeEventListener("visibilitychange",hide);cancel.current()};
   },[]);
 
   async function begin(coached:boolean){
     cancel.current();
+    const nickname=coached?cleanName(name):"";
+    personalize("");advance(0);notify("");
     const video=player.current!,canvas=overlay.current!;
     const ctx=canvas.getContext("2d")!;
     let stream:MediaStream|undefined,model:PoseLandmarker|undefined,lock:WakeLockSentinel|undefined;
@@ -80,7 +89,11 @@ export default function Squats(){
             finish(reason==="finish"?"12 squats complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
           }
         });
-        try{await coach.prepare()}catch{return fail("Couldn’t load Mummy’s voice. Check your connection and retry.")}
+        try{
+          const custom=await coach.prepare(nickname?(audio,signal)=>welcomeBuffer(audio,nickname,signal):undefined);
+          if(custom)personalize(nickname);
+          else if(nickname)notify("Personal greeting unavailable. Using Mummy’s usual welcome.");
+        }catch{return fail("Couldn’t load Mummy’s voice. Check your connection and retry.")}
         if(ended)return;
       }
       stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:{facingMode:"user",width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}}});
@@ -127,13 +140,16 @@ export default function Squats(){
           const w=video.videoWidth,h=video.videoHeight;
           if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
           const points=detector.detectForVideo(video,now).landmarks[0]??[];
-          const sample=measure(points,w,h,counter.side);
+          const visibleWidth=Math.min(1,9*h/(16*w)),visibleHeight=Math.min(1,16*w/(9*h));
+          const framed=points.map(p=>Math.abs(p.x-.5)>visibleWidth*.49 || Math.abs(p.y-.5)>visibleHeight*.49?{...p,visibility:0}:p);
+          const sample=measure(framed,w,h,counter.side);
           if(waiting && setup.ready(sample,points,now)){
             waiting=false;
             position(false);
             stream!.getAudioTracks()[0].enabled=true;
             coach!.start();
           }
+          if(waiting)advance(setup.progress);
           const hint=waiting?(sample && sample.angle>=158?"Hold still for a moment":"Step back and stand tall"):
             coach?.paused?"Paused":counter.update(sample,now);
           if(hint==="Full squat!" || hint.startsWith("Half squat"))coach?.rep(counter.full,hint.startsWith("Half"));
@@ -164,8 +180,12 @@ export default function Squats(){
     }catch{fail("Couldn’t load pose tracking. Check your connection and reload.")}
   }
 
-  return <main className={"squats"+(active||speech?" live":"")+(speech?" speaking":"")}>
-    <header><b>Kal Se Pakka<span>.</span></b>{active||speech?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/">← Voice practice</Link>}</header>
+  const live=active||!!speech;
+  return <main className={live?"squats live"+(speech?" speaking":""):"lobby"}>
+    {!live && <Home name={name} edit={value=>{rename(value);if(!value)forgetWelcome()}} begin={begin}
+      error={error} result={state==="stopped"?{title:ending||"Camera off",...stats,heard,remark:guided?caption[0]:""}:null}/>}
+    {live && <>
+    <header><b>Kal Se Pakka<span>.</span></b><button className="stop" onClick={stop}>■ Stop</button></header>
     <div className="score">
       <div><small>FULL SQUATS</small><strong>{stats.full}{guided&&<span> / 12</span>}</strong></div>
       <div><small>HALF SQUATS</small><strong>{stats.half}</strong></div>
@@ -176,25 +196,20 @@ export default function Squats(){
         line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
       <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":"MUMMY COACH"}</small>
         <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
-        {(!active||speech||positioning||heard) && <p>{positioning?"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:lines[line][0]}</p>}
-        {!pause && !positioning && (!active||speech) && <footer>{lines[line][2]}</footer>}
+        {(!active||speech||positioning||heard) && <p>{positioning?notice||"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:caption[0]}</p>}
+        {!pause && !positioning && (!active||speech) && <footer>{caption[2]}</footer>}
       </div>
     </div>}
-    <div className="view" hidden={!active&&!speech}>
+    </>}
+    <div className="view" hidden={!live}>
       <video ref={player} autoPlay muted playsInline/>
       <canvas ref={overlay} aria-hidden="true"/>
+      {positioning && state==="tracking" && <div className={"frameGuide"+(progress?" aligned":"")}>
+        <i/><i/><i/><i/>
+        <label>{progress?"Hold steady":"Fit your body here"}<progress value={progress} max={1}/></label>
+      </div>}
     </div>
-    <article hidden={guided && (active||!!speech)}>
-      {!guided && <><small>CAMERA PRACTICE · MIC OFF</small>
-      <h1 aria-live="polite">{state==="loading"?"Starting camera…":state==="stopped"?"Camera off":stats.hint}</h1></>}
-      {heard && <p className="heard">You · {heard}</p>}
-      {error && <p role="alert">{error}</p>}
-      {!active && <p>Prop your phone at hip height. Step back until your whole body fits, turn sideways and stand still.</p>}
-      {!active && <><p>Mummy counts 12 full squats. Speak anytime to pause. Say “bas ho gaya” to end. Voice clips go to Sarvam.</p>
-        <button onClick={()=>begin(true)}>Start workout →</button>
-        <button className="practice" onClick={()=>begin(false)}>Start camera only</button></>}
-      {active && <p>Return to standing to count each rep.</p>}
-      <footer>Estimated depth · Stay within your comfortable range.<br/>Camera frames stay on this device.</footer>
-    </article>
+    {active&&!guided&&<article><small>CAMERA PRACTICE · MIC OFF</small>
+      <h1 aria-live="polite">{state==="loading"?"Starting camera…":stats.hint}</h1></article>}
   </main>;
 }

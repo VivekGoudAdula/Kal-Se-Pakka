@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 const browser=await chromium.launch({channel:"chrome",args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  await page.goto(process.argv[2] || "http://127.0.0.1:3002");
+  await page.goto((process.argv[2] || "http://127.0.0.1:3002")+"/voice");
   await page.waitForFunction(()=>document.querySelector("canvas")?.getContext("2d").getImageData(340,350,1,1).data[3]);
   const lips=()=>page.evaluate(()=>document.querySelector("canvas").getContext("2d").getImageData(330,350,16,24).data.reduce((a,b)=>a+b,0));
   const pose=async name=>{

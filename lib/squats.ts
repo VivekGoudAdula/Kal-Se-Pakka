@@ -22,10 +22,12 @@ export function measure(points:Point[],width:number,height:number,locked?:number
 }
 
 export class Setup {
+  progress=0;
   private anchor?:Point;
   private since=0;
   private last=0;
   ready(sample:Sample|null,points:Point[],now:number){
+    this.progress=0;
     if(!sample || sample.angle<158 || sample.height<=.86){
       this.anchor=undefined;
       return false;
@@ -37,7 +39,8 @@ export class Setup {
       this.since=now;
     }
     this.last=now;
-    return now-this.since>=1500;
+    this.progress=Math.min(1,(now-this.since)/1500);
+    return this.progress===1;
   }
 }
 

@@ -1,0 +1,58 @@
+import {chromium} from "playwright-core";
+import {mkdir} from "node:fs/promises";
+import assert from "node:assert/strict";
+const url=process.argv[2]||"http://127.0.0.1:3002";
+const capture=process.argv.includes("--docs");
+const browser=await chromium.launch({channel:"chrome"});
+try{
+  const page=await browser.newPage({viewport:{width:1440,height:910}});
+  page.setDefaultTimeout(60000);
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  let count=0;
+  page.on("request",r=>{if(r.url().endsWith("/api/welcome"))count++});
+  await page.goto(url);
+  await page.getByText("Start workout",{exact:false}).waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  await page.waitForFunction(()=>document.querySelector(".portrait canvas")?.getContext("2d").getImageData(340,350,1,1).data[3]);
+  const dir=capture?"docs":".next";
+  await mkdir(dir,{recursive:true});
+  await page.screenshot({path:dir+"/home.jpg",quality:88,fullPage:true});
+  await page.getByText("How it works",{exact:false}).click();
+  await page.getByRole("dialog").waitFor();
+  await page.getByRole("button",{name:"Close"}).click();
+  for(const width of [320,390,768]){
+    await page.setViewportSize({width,height:844});
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(width===390)await page.screenshot({path:dir+"/mobile.jpg",quality:88,fullPage:true});
+  }
+  await page.setViewportSize({width:390,height:844});
+  const field=page.getByPlaceholder("Your first name");
+  await field.fill("1234");
+  const hear=page.getByRole("button",{name:"Hear Mummy"});
+  assert(await hear.isDisabled());
+  await field.fill("Vivek");
+  const response=page.waitForResponse(r=>r.url().endsWith("/api/welcome"));
+  await hear.click();
+  const result=await response;
+  console.log("Bulbul",result.status(),result.headers()["content-type"],(await result.body()).length);
+  assert(result.ok());
+  await page.getByText("Stop audio").waitFor();
+  await page.getByText(/Vivek beta/).waitFor();
+  await page.getByText("Stop audio").click();
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector("input")?.value==="Vivek");
+  await hear.click();
+  await page.getByText("Stop audio").waitFor();
+  assert.equal(count,1);
+  await field.fill("");
+  assert.equal(await page.evaluate(()=>localStorage.getItem("ksp.welcome.v1")),null);
+  await page.route("**/api/welcome",route=>route.fulfill({status:503,body:"{}"}));
+  await field.fill("Asha");
+  await hear.click();
+  await page.locator("main [role=alert]").waitFor();
+  await page.getByText("Voice practice").click();
+  await page.getByText("Start talking",{exact:false}).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log("Responsive home, name validation, playback, cache, clearing, fallback, voice link passed");
+}finally{await browser.close()}

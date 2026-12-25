@@ -1,58 +1,75 @@
 # Kal Se Pakka
 
-Hindi / Hinglish squat coach with a hands-free workout at **/squats**. Voice practice at **/** and camera-only practice are also available.
+**“Kal se pakka? Beta, kal aa gaya. Utho!”**
 
-## Live workout
+A Hindi and Hinglish coach for the days when getting started is the hardest part. Prop up your phone and do one set of twelve squats. Mummy counts out loud, notices the half reps, and knows when to drop the jokes.
 
-Open [the workout](https://kal-se-pakka-sarvam.vercel.app/squats), choose **Start workout** and grant camera and microphone access. Take your time stepping back. Stand sideways with shoulder, hip, knee and ankle visible. Hold still for 1.5 seconds, then wait for MIC ON. Mummy counts full reps in Hindi and queues a randomly selected joke for each shallow attempt. All seven play in shuffled order. Interruptions and the end of a 12-rep set clear pending jokes. Only attempt movements within your comfortable range.
+[Start a workout](https://kal-se-pakka-sarvam.vercel.app/) · [Try voice only](https://kal-se-pakka-sarvam.vercel.app/voice) · Sarvam Year-End Hackathon · Hit the Gym
 
-Say “Mummy, mann nahi kar raha” to hear a roast. Try “Mummy, ghutne mein dard hai” during playback. “Bas ho gaya” ends the set too. After fatigue, pain, a stop request, an uncertain decision or a failed voice request, a new set requires an explicit start.
+![Kal Se Pakka workout setup with Mummy](docs/home.jpg)
 
-The microphone track is disabled during positioning. During the set, Silero VAD detects speech locally. Detected speech interrupts playback and pauses counting. Speech clips go through the server to Sarvam for transcription and classification. If two phrases arrive close together, the app waits for both decisions before resuming. Silence does not time out the set.
+[View the mobile layout](docs/mobile.jpg)
 
-Keyword recognition needs a network connection. Background voices or speaker echo can trigger false pauses and quiet speech can be missed. Use headphones in a quiet space. Stop exercising yourself and use the always-visible Stop control if needed. Closing or hiding the tab stops capture.
+## Try it in a minute
 
-## Squat camera
+1. **Hear your name.** Type a first name and tap **Hear Mummy**. The server calls Bulbul for your Hindi greeting. No camera or microphone permission is needed for this preview.
+2. **Start workout.** Allow the camera and mic. Set the phone at hip height. Stand sideways, fit your shoulder through ankle inside the guide and hold still for 1.5 seconds. The mic stays off until the ready cue.
+3. **Try a full rep and a shallow one.** Stand up between attempts. Watch the skeleton and separate counts. Mummy picks from seven shuffled responses for half squats.
+4. **Talk to her.** Try “Mummy, mann nahi kar raha” for a roast. Interrupt with “Mummy, ghutne mein dard hai” to see the set end with a caring check-in. “Bas ho gaya” also ends the set.
 
-Open /squats on localhost or HTTPS. Prop your phone at hip height, turn sideways, show your whole body and stand still until Ready. The mirrored skeleton shows the tracked knee in orange. The camera stops on Stop or when the page is hidden.
+Headphones help avoid speaker echo. Keep to a comfortable range. Stop moving if something feels wrong. If speech is missed, tap **Stop**. This is a motion estimate, not medical advice.
 
-The counter estimates angles from the side view. A full rep needs a bent knee (at most 110°), a thigh within about 10° of horizontal or lower, and a return to standing. A shallower bend with enough hip movement increments only the half count. Occlusion or an extended gap discards the current attempt. Estimates depend on framing and perspective. Use a comfortable range.
+## Where Sarvam powers the workout
 
-The app serves Google's [Pose Landmarker Lite](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) and the MediaPipe runtime locally. npm run dev and npm run build prepare the runtime from the installed package. Camera frames are never uploaded.
+| Product | What you can verify | Implementation |
+| --- | --- | --- |
+| **Bulbul** · `bulbul:v4-flash` | On a new name, **Hear Mummy** or **Start workout** requests a personalized Hindi greeting. The animated portrait follows the returned audio. | [Runtime TTS route](app/api/welcome/route.ts) · [Browser cache and playback buffer](lib/welcome.ts) · [Preview](app/squats/Home.tsx) |
+| **Saaras** · `saaras:v4` | Transcribes Hindi and mixed English from the user's microphone in codemix mode. | [Speech endpoint](app/api/voice/route.ts) · [Live audio capture](lib/workout.ts) |
+| **Sarvam Prism** · `sarvam-prism` | Distinguishes harmless excuses, fatigue, explicit stops, pain, ordinary speech and uncertainty. Clear warning or stop keywords bypass classification. | [Decision request](app/api/voice/route.ts) · [Intent rules](lib/intent.ts) |
 
-Run `node --experimental-strip-types --test scripts/squats.test.mjs` for simulated counter tests. Run `node scripts/camera.mjs http://localhost:3000 path/to/pose.jpg` with [Google's pose fixture](https://storage.googleapis.com/mediapipe-assets/pose.jpg) for Chrome camera checks. Physical acceptance requires ten correctly counted full repetitions and separate shallow attempts on a phone.
+**Why two Bulbul paths?** A name is only known at runtime. The server builds a fixed greeting, calls `POST /text-to-speech` with the `roopa_hi_companion` speaker, and returns MP3 audio. The browser saves the most recent successful name and audio on this device. Clear the name to remove both. A blank name or failed synthesis uses the standard ready line for the workout.
 
-## Setup
+For predictable lines like “Ek!” and the pain check-in, [the generation script](scripts/voice.mjs) uses the same model and voice ahead of time. [The workout player](lib/workout.ts) preloads the [MP3s](public/voice) and cancels playback when speech interrupts. [Listen to a roast](https://kal-se-pakka-sarvam.vercel.app/voice/roast7.mp3) or [the caring response](https://kal-se-pakka-sarvam.vercel.app/voice/pain.mp3).
 
-Use Node 22 and npm. Run `npm ci`, then `npm run dev`. Open http://localhost:3000 on the same computer. Run `npm run build` and `npm start` for production.
+## Camera, voice and privacy
 
-Before starting, copy .env.example to .env and set SARVAM_API_KEY privately. Set the same server variable on Vercel. Never use a NEXT_PUBLIC_ key. The app sends each turn to /api/voice and then to Sarvam. It does not persist recordings or transcripts. The server caps requests per process. Set a deployment-wide usage limit before sharing broadly.
+- [MediaPipe Pose Landmarker Lite](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) runs in the browser. No frames are uploaded. [The counter](lib/squats.ts) uses a side view, a flexed knee, a near-horizontal thigh and a return to standing. Losing the leg cancels an incomplete rep.
+- Silero detects speech on the device. In guided mode the mic stays active during playback. Speech pauses counting locally, then the server sends audio to Saaras and, when needed, the transcript to Prism. Pain, fatigue, uncertainty, lost voice service or a stop request end the set. Hiding the tab releases the camera and mic.
+- The app does not persist recordings or transcripts. The optional name is sent to Sarvam for synthesis. Camera-only mode needs no Sarvam key. Voice-only practice disables the mic while Mummy talks.
+- The main workout works at both `/` and `/squats`. Standalone voice practice is at `/voice`.
 
-## Try a conversation
+## Run locally
 
-1. Say “Mummy, mann nahi kar raha.” Listen for a roast and wait for the mic to reopen.
-2. Say “Mummy, ghutne mein dard hai.” Expect a concerned check-in and a stop.
-3. Start a new conversation and say “Main thak gaya.” Expect rest. Try “Bas ho gaya” separately for an explicit stop.
+Use Node 22.15+, npm and a [Sarvam API key](https://indus.sarvam.ai/). From a fresh checkout run:
 
-In standalone voice practice the mic is off during replies. Tap Stop at any time to cancel locally. Voice keywords require a transcript and cannot work offline. An ambiguous decision or service failure ends the conversation. The browser shows millisecond estimates from the last detected speech frame to playback scheduling, including the silence window. Manual send times start at the tap. The console logs timings without transcripts.
+```sh
+npm ci
+```
 
-## Android acceptance
+Copy `.env.example` to `.env`, set `SARVAM_API_KEY` privately, then run:
 
-On an HTTPS preview in Android Chrome run the examples above, check timing and sound, stop during a reply, background the tab during capture and deny microphone access to check recovery. Physical phone verification is pending.
+```sh
+npm run dev
+```
 
-## Sarvam integrations
+Open [localhost:3000](http://localhost:3000). For production use `npm run build` and `npm start`. The npm prebuild and predev hooks copy the browser model runtimes into `public/vision`. On Vercel use the Next.js preset, `npm run build`, HTTPS and the server-only environment variable. Never expose the key through a public client variable. Request limits are per server process. Configure deployment-wide usage limits for a shared credit budget.
 
-- [Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api) — POST /speech-to-text, multipart WebM, saaras:v4 with codemix.
-- [Prism](https://docs.sarvam.ai/api-reference/decisions/systemone) — POST /v2/systemone, sarvam-prism. Evaluate probabilities. Pause locally on speech onset. Stop on danger, failed recognition or uncertainty. Honour explicit stops and rest requests. Keep a local stop control available even during playback.
-- [Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview) — POST /text-to-speech, bulbul:v4-flash. Pre-render fixed Hindi lines including the twelve counts.
-- [105B](https://docs.sarvam.ai/api/token-factory/chat-completions) — POST /v2/chat/completions, sarvam-105b for the post-session summary only.
+## Reproduce the checks
 
-The first three are implemented. 105B is planned only for summaries.
+Use a local production server and installed Chrome. Tests below assume port 3000. The first two checks require no Sarvam calls.
 
-## Verification
+```sh
+node --experimental-strip-types --test scripts/safety.test.mjs scripts/squats.test.mjs
+node scripts/set.mjs http://localhost:3000
+node scripts/welcome.mjs http://localhost:3000
+```
 
-Run `node scripts/set.mjs http://localhost:3000` for simulated movement and real clip playback. For the live integration check, generate the speech fixtures below, save [Google’s standing fixture](https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg) to .test-voice/standing.jpg and run `node scripts/workout.mjs http://localhost:3000`. This uses a simulated camera and microphone with live API calls. On Android, check a whole set without touching the screen, include a shallow attempt, and separately test interruption and stop commands.
+The welcome check uses a real Bulbul call and checks playback, cache reuse after reload, deletion, validation and service failure. To run simulated voice and camera checks with real API calls, generate test speech with `node --env-file=.env scripts/voice.mjs --fixtures`. Save Google's [standing image](https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg) as `.test-voice/standing.jpg` and its [pose image](https://storage.googleapis.com/mediapipe-assets/pose.jpg) as `.test-voice/pose.jpg`.
 
-Run `node --experimental-strip-types --test scripts/safety.test.mjs` on Node 22.15 for offline intent checks. Run `node --env-file=.env scripts/voice.mjs` to generate missing Bulbul clips or append `--refresh` to replace them. The checked-in audio is pre-generated so ordinary playback costs no TTS credits.
+```sh
+node scripts/workout.mjs http://localhost:3000
+node scripts/camera.mjs http://localhost:3000
+node scripts/browser.mjs http://localhost:3000
+```
 
-For live tests, generate synthetic Hindi inputs with `node --env-file=.env scripts/voice.mjs --fixtures`. With the server running, use `node scripts/check-voice.mjs http://localhost:3000` for API checks or `node scripts/browser.mjs http://localhost:3000` for desktop Chrome with a synthetic mic. These tests use Sarvam credits. No real mic is needed.
+Run `node --env-file=.env scripts/voice.mjs` to generate missing fixed lines. Add `--refresh` to regenerate the full library using credits. Check real devices separately for echo, lighting, camera framing, rep accuracy and spoken interruptions.

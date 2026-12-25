@@ -10,7 +10,7 @@ try {
   page.on("response",async r=>{if(r.url().endsWith("/api/voice"))console.log(await r.text())});
   page.on("console",msg=>{if(msg.type()==="error") console.error(msg.text().slice(0,160))});
   page.on("response",r=>{if(!r.ok()) console.error(r.status(),r.url())});
-  await page.goto(process.argv[2] || "http://127.0.0.1:3002");
+  await page.goto((process.argv[2] || "http://127.0.0.1:3002")+"/voice");
   // Feed generated speech through real Web Audio, MediaRecorder and the live route.
   await page.evaluate(()=>{
     const ctx = new AudioContext();

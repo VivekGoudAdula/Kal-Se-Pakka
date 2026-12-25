@@ -1,0 +1,79 @@
+.lobby{--ink:#28201c;--orange:#ff642b;--teal:#075b50;color:var(--ink);width:min(100%,1240px);min-height:100svh;padding:0 5%;display:flex;flex-direction:column}
+body:has(.lobby){background:radial-gradient(ellipse at 85% 55%,#ffe3b7,transparent 60%),#fff8e9}
+.lobby button{background:none;border:0;box-shadow:none;width:auto;margin:0;padding:0;font:800 15px "DM Sans";color:inherit}
+.lobby :is(button,a):focus-visible{outline:3px solid #118574;outline-offset:4px}
+.lobby .top{position:static;background:none;margin:0;padding:26px 0;border-bottom:1px solid #42261930}
+.lobby .top b,.top button,.lobby nav,.preview,.bottom,.nameBox,.go,.eyebrow{display:flex;align-items:center}
+.lobby .top b{font-size:29px;letter-spacing:-1px}
+.top b svg{margin-right:10px}
+.top button span{margin-left:8px;border:1.5px solid;border-radius:50%;width:21px;line-height:19px;color:inherit}
+.homeGrid{flex:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:7%;padding:clamp(42px,7vh,92px) 0}
+.intro{grid-column:1;grid-row:1;max-width:480px}
+.eyebrow{color:var(--teal);gap:12px;letter-spacing:1.6px}
+.lobby i{display:inline-block;background:var(--orange);width:5px;height:5px;border-radius:50%}
+.lobby h1{font:600 clamp(60px,6.6vw,92px)/.95 Fredoka;letter-spacing:-.045em;margin:20px 0}
+.lobby em,.top b span{color:#e64b16}
+.lead,.summary{font-size:clamp(17px,1.5vw,20px);line-height:1.5;max-width:425px;color:#59493c}
+.summary strong{font-size:1.5em;color:var(--teal)}
+.summary strong+strong{margin-left:12px}
+.lobby form{margin-top:28px}
+.lobby label{font-size:15px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
+.lobby label span,.privacy{font-size:12px;font-weight:500;color:#725849}
+.nameBox{background:#fffdf7;border:1.5px solid #bfa78e;border-radius:18px;margin:9px 0;padding:7px;gap:4px}
+.nameBox:focus-within{outline:2px solid var(--teal)}
+.nameBox input{min-width:0;flex:1;border:none;background:none;outline:none;font:500 17px "DM Sans";padding:0 10px;color:inherit}
+.lobby .preview{border-radius:12px;background:#dbf1e8;color:#004c42;gap:7px;padding:12px 14px;font-size:14px}
+.lobby .preview:hover{background:#c4e5dc}
+.lobby button:disabled{opacity:.6;cursor:default}
+.lobby .go{justify-content:space-between;width:100%;background:var(--orange);border-radius:18px;margin-top:20px;padding:15px 23px;font:600 24px Fredoka;box-shadow:0 4px var(--ink);border:2px solid var(--ink)}
+.go span{font:800 27px "DM Sans";line-height:1;color:inherit}
+.lobby .go:hover{background:#ff804b}
+.lobby nav{gap:18px;justify-content:center;margin-top:24px}
+.lobby nav :is(button,a){color:var(--teal);font:800 14px "DM Sans";text-decoration:underline;text-underline-offset:4px}
+.poster{position:relative;grid-column:2;grid-row:1;padding:6% 5% 14%;isolation:isolate}
+.portrait{position:relative;transform:rotate(4deg);border-radius:52% 52% 10% 10%;padding:9px;background:#ffbe40;border:3px solid;box-shadow:7px 9px var(--ink)}
+.portrait canvas{display:block;width:100%;aspect-ratio:1;margin:0;box-shadow:none;border:2px solid var(--ink);border-radius:inherit;background:#ffc477 url(/mummy-atlas.png) top left/200% auto}
+.poster:before{content:"";position:absolute;inset:1% 0 10%;border-radius:50%;background:repeating-conic-gradient(#f8a242 0deg 2deg,transparent 2deg 7deg);mask-image:radial-gradient(closest-side,black 80%,transparent 100%);z-index:-1}
+.quote{position:absolute;bottom:5%;left:0;width:89%;background:#fffef6;border:2.5px solid var(--ink);border-radius:28px;font:600 clamp(21px,2.1vw,31px)/1.13 Fredoka;letter-spacing:-.02em;padding:5% 7%;box-shadow:0 6px var(--ink);transform:rotate(-5deg);overflow-wrap:anywhere}
+.quote:before{content:"";position:absolute;width:24px;height:24px;right:26%;top:-14px;background:inherit;border:solid var(--ink);border-width:2px 2px 0 0;transform:skewX(-20deg) rotate(-45deg)}
+.spark{width:16%;position:absolute;top:8%;left:1%;transform:rotate(-12deg)}
+.bottom{justify-content:space-between;border-top:1px solid #42261930;padding:22px 0;gap:6px}
+.lobby dialog{position:fixed;inset:0;margin:auto;width:min(92%,460px);border:2px solid;border-radius:24px;background:#fff9ed;color:var(--ink);padding:34px 26px;box-shadow:0 6px var(--ink)}
+.lobby dialog::backdrop{background:#251810a8}
+.lobby dialog button{position:absolute;right:12px;top:10px;font-size:26px;width:44px;height:44px}
+.lobby dialog h2{font:600 32px Fredoka;margin:8px 0}
+.lobby ol{padding-left:20px}
+.lobby li{padding:5px;line-height:1.4}
+.lobby li::marker{font-weight:800;color:#b44016}
+.frameGuide{position:absolute;inset:14% 14% 19%;color:#ffdb78;pointer-events:none;filter:drop-shadow(0 1px 3px #121212)}
+.frameGuide.aligned{color:#84ffc0}
+.frameGuide i{position:absolute;width:15%;height:9%;border:4px solid;border-width:4px 0 0 4px;border-radius:15px 0 0}
+.frameGuide i:nth-child(2){right:0;transform:rotate(90deg);width:38px;height:38px}
+.frameGuide i:nth-child(3){bottom:0;transform:scaleY(-1)}
+.frameGuide i:nth-child(4){bottom:0;right:0;transform:rotate(180deg)}
+.frameGuide label{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#1d1714da;padding:8px 15px;border-radius:14px;font-weight:800;font-size:14px}
+.frameGuide progress{display:block;height:7px;width:100%;margin-top:4px;accent-color:#36d68a}
+@media(max-width:760px){
+  .lobby{max-width:520px;padding:0 5%}
+  .lobby .top{padding:14px 0;min-height:0}
+  .lobby .top b{font-size:23px}
+  .top b svg{width:30px;margin-right:6px}
+  .lobby .top button{font-size:13px}
+  .homeGrid{display:flex;flex-direction:column;gap:18px;padding:16px 0 22px;justify-content:center}
+  .poster{width:min(100%,420px);padding:0;display:flex;align-items:center;gap:4%}
+  .portrait{width:39%;flex:none;padding:4px;border-radius:50%;box-shadow:3px 4px;border-width:2px}
+  .poster:before{width:44%;inset:0 auto 0 -3%}
+  .quote{position:relative;left:auto;bottom:auto;width:57%;font-size:clamp(17px,4.6vw,22px);padding:12px 14px;transform:rotate(-3deg);border-radius:18px;box-shadow:0 3px}
+  .quote:before{left:-9px;top:42%;width:14px;height:14px;transform:rotate(-135deg)}
+  .spark{width:10%;top:1%;left:-3%}
+  .eyebrow{font-size:10px;letter-spacing:.9px;justify-content:center}
+  .intro{text-align:center;width:100%}
+  .lobby h1{font-size:clamp(42px,12vw,60px);margin:10px 0;line-height:.98}
+  .lead{font-size:16px;line-height:1.35;margin:auto}
+  .lobby form{margin-top:18px;text-align:left}
+  .lobby label{font-size:14px}
+  .lobby .preview{font-size:13px;padding:11px 10px}
+  .lobby .go{margin-top:14px;font-size:21px;padding:13px 20px}
+  .lobby nav{gap:12px;margin-top:20px}
+  .bottom{flex-direction:column;text-align:center;padding:14px 0;font-size:12px}
+}

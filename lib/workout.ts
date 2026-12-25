@@ -59,17 +59,22 @@ export class Workout {
   paused=true;
   constructor(private hooks:Hooks){}
 
-  async prepare(){
+  async prepare(welcome?:(audio:AudioContext,signal:AbortSignal)=>Promise<AudioBuffer>){
     const audio=this.audio;
     await audio.resume();
     const {signal}=this.life;
     signal.throwIfAborted();
+    const personal=welcome?.(audio,signal).catch(()=>null);
     await Promise.all([
       ...(Object.keys(lines) as Line[]).map(async key=>{
         const response=await fetch("/voice/"+key+".mp3",{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
         if(!response.ok)throw Error("Missing voice clip");
         this.clips.set(key,await audio.decodeAudioData(await response.arrayBuffer()));
       })]);
+    const greeting=await personal;
+    signal.throwIfAborted();
+    if(greeting)this.clips.set("ready",greeting);
+    return !!greeting;
   }
 
   async connect(stream:MediaStream,Detector:typeof MicVAD){
