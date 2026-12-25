@@ -2,10 +2,10 @@ import {language,mom} from "../../../lib/language";
 let windowStart=0,requests=0;
 const style={hi:"colloquial Hindi in Latin letters with some English",te:"natural Telugu written with English letters (Tenglish), no Hindi. Address them as bangaram",en:"warm Indian English only, without Hindi or Telugu words"};
 const prompt=`
-Return only JSON with two strings "note" and "nudge", each under 85 characters.
-Note celebrates 12 squats. Use a playful mum joke about keeping the promise to start tomorrow or take credit as their trainer. Personalize from the supplied totals only. Zero previousFullSquats means no history.
+Return only JSON with two strings "note" and "nudge". Each is one tiny sentence of at most ten words. Use Latin letters only.
+Note celebrates 12 squats with a playful compliment about the workout. Do not label the person or call them lazy. Personalize from the supplied totals only. Zero previousFullSquats means no history.
 Never invent events, individual reps, form, effort, feelings, time or past behaviour. Use digits for counts.
-Nudge is one complete, gentle invitation for tomorrow only if they feel ready. Never shame, compare to other people, comment on appearance, suggest more reps, pressure, or give medical advice. No emoji or markdown.`;
+Nudge invites them back tomorrow if they feel ready. Never shame, compare to other people, comment on appearance, suggest more reps, pressure, or give medical advice. No emoji or markdown.`;
 
 export async function POST(req:Request){
   const fail=(status:number)=>Response.json({error:"Summary unavailable"},{status});
@@ -33,8 +33,9 @@ export async function POST(req:Request){
     if(!response.ok)return fail(502);
     const content=(await response.json()).choices[0].message.content;
     const {note,nudge}=JSON.parse(content.trim().replace(/^```(?:json)?|```$/gi,""));
-    if(![note,nudge].every(s=>typeof s==="string"&&s.trim()&&s.length<=100&&!/[<>\n\u0900-\u0dff]/.test(s)))return fail(502);
+    if(![note,nudge].every(s=>typeof s==="string"&&s.trim()&&s.length<=180&&!/[<>\n\u0900-\u0dff]/.test(s)))return fail(502);
     const counts=[full,half,excuses,days,previous];
+    if(/\b(lazy|stupid|fat|loser|useless|idiot|dumb|ugly|nikamm\w*|mota|moti|aalasi|aalsi|somari\w*|baddhakast\w*)\b/i.test(note+" "+nudge))return fail(502);
     if((note+" "+nudge).match(/\d+/g)?.some((n:string)=>!counts.includes(Number(n))))return fail(502);
     return Response.json({note:note.trim(),nudge:nudge.trim()},{headers:{"Cache-Control":"no-store"}});
   }catch{return fail(502)}

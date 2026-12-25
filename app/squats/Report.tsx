@@ -16,15 +16,20 @@ async function picture(data:ReportData,challenge:boolean){
     c.fillText(value,x,y,max);
   }
   function wrap(value:string,y:number){
-    c.font='800 36px "DM Sans"';
-    let line="";
-    for(const word of value.split(/\s+/)){
-      if(line&&c.measureText(line+" "+word).width>860){
-        text(line,100,y,36);line="";y+=47;
+    for(let size=36;size>=18;size-=2){
+      c.font='800 '+size+'px "DM Sans"';
+      const rows=[""];
+      for(const word of value.split(/\s+/)){
+        const last=rows.length-1;
+        const next=(rows[last]+" "+word).trim();
+        if(rows[last]&&c.measureText(next).width>860)rows.push(word);
+        else rows[last]=next;
       }
-      line+=(line?" ":"")+word;
+      if(rows.length*size*1.25<=150||size===18){
+        rows.forEach((row,i)=>text(row,100,y+i*size*1.25,size));
+        break;
+      }
     }
-    text(line,100,y,36);
   }
   block(0,0,1080,1350,0,"#ff682f");
   block(46,56,996,1256,54,ink);block(38,38,996,1256,54,paper);
