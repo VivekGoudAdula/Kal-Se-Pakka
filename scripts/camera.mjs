@@ -32,7 +32,7 @@ try{
   await page.locator(".stop").click();
   assert(await page.evaluate(()=>window.camera.getTracks().every(t=>t.readyState==="ended")));
   await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Denied","NotAllowedError")}});
-  await page.getByText("Start a new set",{exact:false}).click();
+  await page.getByText("Start camera only").click();
   await page.locator("main [role=alert]").waitFor();
   assert.match(await page.locator("main [role=alert]").innerText(),/blocked/);
   console.log("Inference, skeleton, camera cleanup and denied permission passed");

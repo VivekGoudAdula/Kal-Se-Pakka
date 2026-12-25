@@ -138,7 +138,7 @@ export default function Home(){
   }
 
   return <main className={careful?"care":""}>
-    <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/squats">Squat camera →</Link>}</header>
+    <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/squats">Live workout →</Link>}</header>
     <section>
       <div className="bubble" lang="hi-Latn">{lines[line][0]}</div>
       <Mummy speech={speech} pose={

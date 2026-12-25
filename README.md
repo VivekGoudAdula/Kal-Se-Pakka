@@ -1,6 +1,16 @@
 # Kal Se Pakka
 
-Hindi / Hinglish squat coach with two practice modes. Start talking, wait for Mummy to finish, then speak. She teases harmless excuses, offers rest for fatigue and drops the jokes on a warning. Choose **Squat camera** for on-device counting with the microphone off.
+Hindi / Hinglish squat coach with a hands-free workout at **/squats**. Voice practice at **/** and camera-only practice are also available.
+
+## Live workout
+
+Choose **Start workout**, grant camera and microphone access and wait for MIC ON. Stand sideways with your shoulder, hip, knee and ankle visible. Mummy counts each full rep in Hindi, teases shallow attempts with a seven-second cooldown and ends the set after 12 full squats. Only attempt movements within your comfortable range.
+
+Say “Mummy, mann nahi kar raha” to hear a roast. Try “Mummy, ghutne mein dard hai” during playback. “Bas ho gaya” ends the set too. After fatigue, pain, a stop request, an uncertain decision or a failed voice request, a new set requires an explicit start.
+
+The live mode keeps the microphone active during playback for interruptions. An audio worklet detects sustained sound locally and buffers a short lead-in. On detection the app interrupts playback, pauses counting and discards the current attempt. Speech clips go through the server to Sarvam for transcription and classification. Only a safe response can reopen counting. Silence does not time out the set.
+
+This is sound detection, not an offline keyword recognizer. Noise or speaker echo can trigger false pauses and quiet speech can be missed. Use headphones in a quiet space. Stop exercising yourself and use the always-visible Stop control if needed. Closing or hiding the tab stops capture.
 
 ## Squat camera
 
@@ -24,7 +34,7 @@ Before starting, copy .env.example to .env and set SARVAM_API_KEY privately. Set
 2. Say “Mummy, ghutne mein dard hai.” Expect a concerned check-in and a stop.
 3. Start a new conversation and say “Main thak gaya.” Expect rest. Try “Bas ho gaya” separately for an explicit stop.
 
-The mic is off during replies. Tap Stop at any time to cancel locally. Voice keywords require a transcript and cannot work offline. An ambiguous decision or service failure ends the conversation. The browser shows millisecond estimates from the last detected speech frame to playback scheduling, including the silence window. Manual send times start at the tap. The console logs timings without transcripts.
+In standalone voice practice the mic is off during replies. Tap Stop at any time to cancel locally. Voice keywords require a transcript and cannot work offline. An ambiguous decision or service failure ends the conversation. The browser shows millisecond estimates from the last detected speech frame to playback scheduling, including the silence window. Manual send times start at the tap. The console logs timings without transcripts.
 
 ## Android acceptance
 
@@ -34,12 +44,14 @@ On an HTTPS preview in Android Chrome run the examples above, check timing and s
 
 - [Saaras](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api) — POST /speech-to-text, multipart WebM, saaras:v4 with codemix.
 - [Prism](https://docs.sarvam.ai/api-reference/decisions/systemone) — POST /v2/systemone, sarvam-prism. Evaluate probabilities. Pause locally on speech onset. Stop on danger, failed recognition or uncertainty. Honour explicit stops and rest requests. Keep a local stop control available even during playback.
-- [Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview) — POST /text-to-speech, bulbul:v4-flash. Pre-render fixed Hindi lines. No recording during playback.
+- [Bulbul](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/overview) — POST /text-to-speech, bulbul:v4-flash. Pre-render fixed Hindi lines including the twelve counts.
 - [105B](https://docs.sarvam.ai/api/token-factory/chat-completions) — POST /v2/chat/completions, sarvam-105b for the post-session summary only.
 
 The first three are implemented. 105B is planned only for summaries.
 
 ## Verification
+
+Run `node scripts/set.mjs http://localhost:3000` for simulated movement and real clip playback. For the live integration check, generate the speech fixtures below, save the linked Google pose fixture to .test-voice/pose.jpg and run `node scripts/workout.mjs http://localhost:3000`. This uses a simulated camera and microphone with live API calls. On Android, check a whole set without touching the screen, include a shallow attempt, and separately test interruption and stop commands.
 
 Run `node --experimental-strip-types --test scripts/safety.test.mjs` on Node 22.15 for offline intent checks. Run `node --env-file=.env scripts/voice.mjs` to generate missing Bulbul clips or append `--refresh` to replace them. The checked-in audio is pre-generated so ordinary playback costs no TTS credits.
 

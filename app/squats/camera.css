@@ -3,6 +3,16 @@
 .score{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:6px 0 16px}
 .score div+div{border-left:1px solid #d5b598}
 .score strong{display:block;font:600 clamp(32px,8vw,48px) Fredoka,sans-serif}
+.score strong span{font:600 18px Fredoka;color:#875040}
+.coach{display:flex;align-items:center;gap:16px;margin-bottom:14px;padding:12px;background:#fffdf6;border:2px solid;border-radius:22px}
+.coach canvas{width:clamp(70px,21vw,106px);height:auto;margin:0;flex:none;border-width:2px;box-shadow:0 0 0 2px #351d21}
+.coach h1{font-size:clamp(19px,5vw,24px);margin:4px 0}
+.coach p{font-size:15px}
+.coach footer{margin-top:4px}
+.squats .practice{background:none;border:0;box-shadow:none;margin:0;padding:10px;font-size:15px;text-decoration:underline}
+.coach+.view{height:clamp(210px,45svh,560px)}
+.squats article p+p{margin-top:10px}
+.squats .heard{margin:0 0 10px}
 .score small{font-size:clamp(9px,2.5vw,12px);letter-spacing:.5px}
 .view{position:relative;overflow:hidden;background:#26191b;border-radius:22px;height:clamp(225px,49svh,620px);margin-bottom:14px}
 .view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);box-shadow:none;border:0;border-radius:0;margin:0}

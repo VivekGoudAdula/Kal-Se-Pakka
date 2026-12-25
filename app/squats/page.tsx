@@ -4,6 +4,9 @@ import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import type {PoseLandmarker} from "@mediapipe/tasks-vision";
 import {Counter,measure} from "../../lib/squats";
+import Mummy,{type Speech} from "../Mummy";
+import {Workout,type Line} from "../../lib/workout";
+import lines from "../../lib/lines.json";
 import "./camera.css";
 
 const initial={full:0,half:0,angle:0,hint:"Stand sideways to the camera"};
@@ -14,9 +17,16 @@ export default function Squats(){
   const [state,set]=useState<"idle"|"loading"|"tracking"|"stopped">("idle");
   const [stats,show]=useState(initial);
   const [error,warn]=useState("");
+  const [guided,guide]=useState(true);
+  const [line,say]=useState<Line>("hello");
+  const [speech,animate]=useState<Speech|null>(null);
+  const [pause,status]=useState("");
+  const [heard,transcript]=useState("");
+  const [ending,finish]=useState("");
   const active=state==="loading"||state==="tracking";
   function stop(){
     cancel.current();
+    animate(null);say("stop");status("");finish("Set stopped");
     set("stopped");
   }
   useEffect(()=>{
@@ -25,38 +35,64 @@ export default function Squats(){
     return ()=>{document.removeEventListener("visibilitychange",hide);cancel.current()};
   },[]);
 
-  async function begin(){
+  async function begin(coached:boolean){
     cancel.current();
     const video=player.current!,canvas=overlay.current!;
     const ctx=canvas.getContext("2d")!;
     let stream:MediaStream|undefined,model:PoseLandmarker|undefined,lock:WakeLockSentinel|undefined;
     let ended=false,frame=0,last=-1,previous=-1,until=0,result="";
     const counter=new Counter();
+    let coach:Workout|undefined;
     const release=()=>{
       ended=true;
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach(t=>t.stop());
-      if(video.srcObject===stream)video.srcObject=null;
+      video.srcObject=null;
       ctx.clearRect(0,0,canvas.width,canvas.height);
       model?.close();model=undefined;
       void lock?.release();
     };
-    cancel.current=release;
+    cancel.current=()=>{coach?.close();release()};
+    guide(coached);say("hello");animate(null);status("");transcript("");finish("");
     set("loading");warn("");show(initial);
     function fail(message:string){
       if(ended)return;
-      release();warn(message);set("stopped");
+      coach?.close();release();animate(null);status("");say("unsure");warn(message);set("stopped");
     }
     if(!navigator.mediaDevices?.getUserMedia)return fail("Camera needs HTTPS or localhost. Try Chrome.");
     try{
-      stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720}}});
+      if(coached){
+        coach=new Workout({
+          display:(id,playing)=>{say(id);animate(playing)},
+          heard:transcript,
+          pause:message=>{
+            until=0;
+            counter.update(null,performance.now());
+            status(message);
+            if(message){animate(null);transcript("")}
+          },
+          end:(reason,message)=>{
+            release();
+            status("");warn(message??"");set("stopped");
+            finish(reason==="finish"?"12 squats complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
+          }
+        });
+        try{await coach.prepare()}catch{return fail("Couldn’t load Mummy’s voice. Check your connection and retry.")}
+        if(ended)return;
+      }
+      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720}}});
       if(ended){stream.getTracks().forEach(t=>t.stop());return}
       stream.getVideoTracks()[0].onended=()=>fail("Camera disconnected. Please reconnect and retry.");
-      video.srcObject=stream;
+      if(coach){
+        const mic=stream.getAudioTracks()[0];
+        if(!mic)return fail("Microphone unavailable. Set stopped.");
+        mic.onended=mic.onmute=()=>fail("Microphone disconnected. Set stopped.");
+      }
+      video.srcObject=new MediaStream(stream.getVideoTracks());
       await video.play();
     }catch(e){
       return fail(e instanceof DOMException && e.name==="NotAllowedError"?
-        "Camera blocked. Allow camera access in site settings and try again.":"Camera unavailable. Close other camera apps and try again.");
+        (coached?"Camera or mic blocked. Allow both in site settings.":"Camera blocked. Allow camera access in site settings and try again."):"Camera or microphone unavailable. Close other recording apps and retry.");
     }
     if(ended)return;
     navigator.wakeLock?.request("screen").then(l=>{if(ended)void l.release();else lock=l}).catch(()=>{});
@@ -69,6 +105,7 @@ export default function Squats(){
       });
       if(ended){detector.close();return}
       model=detector;
+      if(coach)coach.start(stream);
       set("tracking");
       function tick(now:number){
         if(ended)return;
@@ -80,7 +117,8 @@ export default function Squats(){
           if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
           const points=detector.detectForVideo(video,now).landmarks[0]??[];
           const sample=measure(points,w,h,counter.side);
-          const hint=counter.update(sample,now);
+          const hint=coach?.paused?"Paused":counter.update(sample,now);
+          if(hint==="Full squat!" || hint.startsWith("Half squat"))coach?.rep(counter.full,hint.startsWith("Half"));
           if(hint==="Full squat!"||hint.startsWith("Half squat")){until=now+1200;result=hint}
           if(!sample || hint==="Tracking squat")until=0;
           const label=now<until?result:hint;
@@ -109,23 +147,35 @@ export default function Squats(){
   }
 
   return <main className="squats">
-    <header><b>Kal Se Pakka<span>.</span></b>{active?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/">← Voice practice</Link>}</header>
+    <header><b>Kal Se Pakka<span>.</span></b>{active||speech?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/">← Voice practice</Link>}</header>
     <div className="score">
-      <div><small>FULL SQUATS</small><strong>{stats.full}</strong></div>
+      <div><small>FULL SQUATS</small><strong>{stats.full}{guided&&<span> / 12</span>}</strong></div>
       <div><small>HALF SQUATS</small><strong>{stats.half}</strong></div>
       <div><small>KNEE ANGLE</small><strong>{active&&stats.angle?stats.angle+"°":"—"}</strong></div>
     </div>
+    {guided && <div className="coach">
+      <Mummy speech={speech} pose={pause?"listen":["pain","unsure","tired","stop"].includes(line)?"care":
+        ["half","half2","excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
+      <div><small>{active?state==="loading"?"GETTING READY":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":"MUMMY COACH"}</small>
+        <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
+        <p>{pause?"Counting is on hold.":lines[line][0]}</p>
+        {!pause && <footer>{lines[line][2]}</footer>}
+      </div>
+    </div>}
     <div className="view" hidden={!active}>
       <video ref={player} autoPlay muted playsInline/>
       <canvas ref={overlay} aria-hidden="true"/>
     </div>
     <article>
-      <small>CAMERA PRACTICE · MIC OFF</small>
-      <h1 aria-live="polite">{state==="loading"?"Starting camera…":state==="stopped"?"Camera off":stats.hint}</h1>
+      {!guided && <><small>CAMERA PRACTICE · MIC OFF</small>
+      <h1 aria-live="polite">{state==="loading"?"Starting camera…":state==="stopped"?"Camera off":stats.hint}</h1></>}
+      {heard && <p className="heard">You · {heard}</p>}
       {error && <p role="alert">{error}</p>}
       {!active && <p>Prop your phone at hip height. Step back until your whole body fits, turn sideways and stand still.</p>}
-      {!active && <button onClick={begin}>{state==="idle"?"Start camera →":"Start a new set →"}</button>}
-      <p>Counting starts from standing. A full rep needs a near-horizontal thigh and a return to standing. Half squats stay separate.</p>
+      {!active && <><p>Mummy counts 12 full squats. Speak anytime to pause. Say “bas ho gaya” to end. Voice clips go to Sarvam.</p>
+        <button onClick={()=>begin(true)}>Start workout →</button>
+        <button className="practice" onClick={()=>begin(false)}>Start camera only</button></>}
+      {active && <p>{guided?"Speak over Mummy to pause. Use Stop if she misses you.":"Return to standing to count each rep."}</p>}
       <footer>Estimated depth · Stay within your comfortable range.<br/>Camera frames stay on this device.</footer>
     </article>
   </main>;

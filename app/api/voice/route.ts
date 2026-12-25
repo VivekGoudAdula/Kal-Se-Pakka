@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (req.headers.get("sec-fetch-site") === "cross-site" || req.headers.get("x-ksp") !== "voice")
     return fail("Open the coach directly.",403);
   const type = req.headers.get("content-type")?.split(";")[0];
-  const ext = type && new Map([["audio/webm","webm"],["audio/mp4","mp4"],["audio/mpeg","mp3"],["audio/ogg","ogg"]]).get(type);
+  const ext = type && new Map([["audio/wav","wav"],["audio/webm","webm"],["audio/mp4","mp4"],["audio/mpeg","mp3"],["audio/ogg","ogg"]]).get(type);
   if (!ext) return fail("Unsupported recording. Try Chrome.",415);
   const size = Number(req.headers.get("content-length"));
   if (!(size>0 && size<=limit)) return fail("Record a shorter phrase.",413);
