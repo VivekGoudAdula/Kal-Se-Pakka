@@ -140,7 +140,12 @@ export default function Home(){
     <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<small>HINDI + ENGLISH</small>}</header>
     <section>
       <div className="bubble" lang="hi-Latn">{lines[line][0]}</div>
-      <Mummy care={careful} speech={speech}/>
+      <Mummy speech={speech} pose={
+        phase==="listening" || phase==="waiting" ? "listen" :
+        careful || line==="stop" ? "care" :
+        line==="excuse" || line==="later" ? "tease" :
+        speech ? "greet" : "idle"
+      }/>
     </section>
     <article>
       <small>VOICE PRACTICE · {phase==="listening"?"MIC ON":busy?"MIC OFF":"HINDI"}</small>
