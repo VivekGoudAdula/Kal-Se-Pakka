@@ -1,4 +1,5 @@
 node_modules/
+.test-voice/
 .next/
 .env*
 !.env.example

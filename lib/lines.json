@@ -1,0 +1,42 @@
+{
+  "hello": [
+    "Kal se pakka? Beta, kal aa gaya. Utho!",
+    "कल से पक्का? बेटा, कल आ गया। उठो!",
+    "Tomorrow for sure? It’s tomorrow, sweetheart. Up you get!"
+  ],
+  "excuse": [
+    "Achha ji! Reels dekhne ka mann toh roz karta hai!",
+    "अच्छा जी! रील्स देखने का मन तो रोज़ करता है!",
+    "Funny how you’re always in the mood for reels!"
+  ],
+  "later": [
+    "Kal? Tere calendar mein aaj chhutti pe hai kya?",
+    "कल? तेरे कैलेंडर में आज छुट्टी पे है क्या?",
+    "Tomorrow? Is today on holiday in your calendar?"
+  ],
+  "tired": [
+    "Thak gaye? Achha beta, aaram kar lo. Koi jaldi nahi.",
+    "थक गए? अच्छा बेटा, आराम कर लो। कोई जल्दी नहीं।",
+    "Tired? Take a break, sweetheart. No rush."
+  ],
+  "stop": [
+    "Theek hai beta, yahin rukte hain.",
+    "ठीक है बेटा, यहीं रुकते हैं।",
+    "Okay, sweetheart. Let’s stop here."
+  ],
+  "pain": [
+    "Arey beta, ruk jao. Exercise baad mein. Ab kaisa lag raha hai?",
+    "अरे बेटा, रुक जाओ। एक्सरसाइज़ बाद में। अब कैसा लग रहा है?",
+    "Stop, sweetheart. Exercise can wait. How do you feel now?"
+  ],
+  "unsure": [
+    "Beta, pehle ruk jao. Sab theek hai na?",
+    "बेटा, पहले रुक जाओ। सब ठीक है ना?",
+    "Let’s stop first. Are you okay?"
+  ],
+  "other": [
+    "Haan beta, bol. Main sun rahi hoon.",
+    "हाँ बेटा, बोल। मैं सुन रही हूँ।",
+    "Go on, sweetheart. I’m listening."
+  ]
+}

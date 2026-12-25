@@ -18,6 +18,14 @@ p{margin:0;font-size:15px}
 button{cursor:pointer;width:100%;border:2px solid;border-radius:18px;box-shadow:0 4px;background:#ff762f;color:inherit;font:800 19px "DM Sans";padding:16px;margin:20px 0}
 button:active{transform:translateY(3px);box-shadow:0 1px}
 footer{font-size:13px;color:#705650}
-audio{max-width:100%}
+header{position:sticky;top:0;background:#fff5dc;z-index:2;padding:12px 0 18px;min-height:84px}
+.stop{width:auto;margin:0;background:#a92316;color:white;border-color:#351d21;box-shadow:0 3px #351d21;padding:10px 20px}
+.bubble{font-size:clamp(21px,5.6vw,26px);max-width:390px}
+.care .bubble{transform:none;background:#e5fff4}
+.heard{margin-top:12px;background:#fff1d7;border-radius:14px;padding:10px 16px;overflow-wrap:anywhere;max-width:100%}
+footer,output{margin-top:12px;font-size:12px}
+output{font-weight:800}
+meter{width:90%;height:18px;margin-top:12px;accent-color:#127859}
+@media(max-width:849px){img{height:clamp(120px,24svh,220px)}article{padding:16px}button{margin:12px 0}}
 @media(min-width:850px){main{width:min(94%,980px)}header{margin-bottom:10vh}section,article{width:48%;display:inline-flex;vertical-align:middle}img{height:350px}section{border-bottom:3px solid;margin-right:4%}article{padding:42px 28px}}
 

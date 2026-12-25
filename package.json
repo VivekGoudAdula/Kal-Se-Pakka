@@ -1,7 +1,24 @@
 {
   "name": "kal-se-pakka",
   "private": true,
-  "scripts": {"dev":"next dev","build":"next build --webpack","start":"next start","check":"tsc --noEmit"},
-  "dependencies":{"next":"^16.0.0","react":"^19.2.0","react-dom":"^19.2.0","@fontsource/fredoka":"^5","@fontsource/dm-sans":"^5"},
-  "devDependencies":{"@types/node":"^22","@types/react":"^19","@types/react-dom":"^19","typescript":"^5.9"}
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/dm-sans": "^5",
+    "@fontsource/fredoka": "^5",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9"
+  }
 }

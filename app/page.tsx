@@ -1,102 +1,150 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {useEffect, useRef, useState} from "react";
+import lines from "../lib/lines.json";
+import {guard, type Intent} from "../lib/intent";
+import {listen} from "../lib/listen";
 
-export default function Home() {
-  const [phase, set] = useState<"idle"|"asking"|"recording"|"ready">("idle");
-  const [error, warn] = useState("");
-  const [clip, show] = useState("");
-  const cancel = useRef<() => void>(() => {});
-  const finish = useRef<() => void>(() => {});
+type Line = keyof typeof lines;
+const titles = {
+  idle:"Talk to Mummy", loading:"Getting ready…", speaking:"Mummy’s talking",
+  listening:"I’m listening…", waiting:"Paused · Checking in",
+  stopped:"Stopped", rest:"Take a break"
+};
+const clips = new Map<Line,AudioBuffer>();
 
-  useEffect(() => {
-    function reset() {
-      if (document.hidden) {
-        cancel.current();
-        set("idle");
-        show("");
-      }
-    }
-    document.addEventListener("visibilitychange", reset);
-    return () => {
-      document.removeEventListener("visibilitychange", reset);
-      cancel.current();
-    };
-  }, []);
-
-  async function record() {
+export default function Home(){
+  const [phase,set] = useState<keyof typeof titles>("idle");
+  const [line,say] = useState<Line>("hello");
+  const [heard,show] = useState("");
+  const [error,warn] = useState("");
+  const [stats,log] = useState("");
+  const cancel = useRef(()=>{});
+  const finish = useRef(()=>{});
+  const meter = useRef<HTMLMeterElement>(null);
+  const count = useRef(0);
+  const busy = !["idle","rest","stopped"].includes(phase);
+  const careful = line==="pain" || line==="unsure";
+  function stop(){
     cancel.current();
-    show("");
-    warn("");
-    if (!window.isSecureContext) return warn("Open this page over HTTPS to enable your mic.");
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
-      return warn("Recording unavailable. Try the latest Chrome on Android.");
-    set("asking");
-    let active = true;
-    let stream: MediaStream | undefined;
-    let url = "";
-    let timer: number;
-    function release() {
-      clearTimeout(timer);
-      stream?.getTracks().forEach(track => track.stop());
-    }
-    cancel.current = () => {
-      active = false;
-      release();
-      if (url) URL.revokeObjectURL(url);
-    };
-    function fail(message: string) {
-      if (!active) return;
-      cancel.current();
-      warn(message);
-      set("idle");
-    }
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({audio:true});
-      if (!active) return release();
-      const mic = new MediaRecorder(stream);
-      const chunks: Blob[] = [];
-      mic.ondataavailable = e => chunks.push(e.data);
-      mic.onerror = () => fail("Recording interrupted. Check your microphone and retry.");
-      mic.onstop = () => {
-        release();
-        if (!active) return;
-        const audio = new Blob(chunks, {type:mic.mimeType});
-        if (!audio.size) return fail("No audio captured. Please try again.");
-        url = URL.createObjectURL(audio);
-        show(url);
-        set("ready");
-      };
-      finish.current = () => {
-        if (mic.state === "recording") mic.stop();
-        release();
-      };
-      mic.start();
-      set("recording");
-      timer = window.setTimeout(finish.current, 5000);
-    } catch (e) {
-      fail(e instanceof DOMException && e.name === "NotAllowedError"
-        ? "Mic blocked. Allow microphone access in site settings and retry."
-        : "Can't open your mic. Close other recording apps and retry.");
-    }
+    set("stopped");
+    say("stop");
   }
-  const live = phase === "recording";
-  return <main>
-    <header><b>Kal Se Pakka<span>.</span></b><small>HINDI + ENGLISH</small></header>
+  useEffect(()=>{
+    const hide = ()=>{if(document.hidden) stop()};
+    document.addEventListener("visibilitychange",hide);
+    return ()=>{document.removeEventListener("visibilitychange",hide);cancel.current()};
+  },[]);
+
+  async function begin(){
+    cancel.current();
+    const controller = new AbortController();
+    const {signal} = controller;
+    let stream:MediaStream|undefined, ctx:AudioContext|undefined, lock:WakeLockSentinel|undefined;
+    const release = ()=>{
+      controller.abort();
+      stream?.getTracks().forEach(t=>t.stop());
+      if(ctx && ctx.state!=="closed") void ctx.close();
+      void lock?.release();
+    };
+    cancel.current=release;
+    set("loading");warn("");show("");log("");
+    try{
+      if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder || !window.AudioContext)
+        throw Error("Use Chrome on HTTPS or localhost for microphone access.");
+      const audio = ctx = new AudioContext();
+      await audio.resume();
+      signal.throwIfAborted();
+      navigator.wakeLock?.request("screen").then(l=>{if(signal.aborted) void l.release(); else lock=l}).catch(()=>{});
+      const load = async(id:Line)=>{
+        if(clips.has(id)) return;
+        const res = await fetch("/voice/"+id+".mp3",{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
+        if(!res.ok) throw Error("Couldn’t load Mummy’s voice. Try again.");
+        clips.set(id,await audio.decodeAudioData(await res.arrayBuffer()));
+      };
+      await Promise.all((Object.keys(lines) as Line[]).map(load));
+      signal.throwIfAborted();
+      stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+      if(signal.aborted) return release();
+      stream.getTracks().forEach(t=>t.enabled=false);
+      function play(id:Line){
+        signal.throwIfAborted();
+        say(id);set("speaking");
+        const source=audio.createBufferSource();
+        source.buffer=clips.get(id)!;
+        source.connect(audio.destination);
+        return new Promise<void>((resolve,reject)=>{
+          const abort=()=>{source.stop();reject(signal.reason)};
+          signal.addEventListener("abort",abort,{once:true});
+          source.onended=()=>{signal.removeEventListener("abort",abort);resolve()};
+          source.start();
+        });
+      }
+      if(phase==="idle") await play("hello");
+      while(!signal.aborted){
+        set("listening");
+        const {audio:blob,end}=await listen(audio,stream,signal,
+          v=>{if(meter.current)meter.current.value=v},fn=>{finish.current=fn});
+        signal.throwIfAborted();
+        set("waiting");
+        const sent=performance.now();
+        let intent:Intent="unsure";
+        let timing, failure="";
+        try{
+          const res=await fetch("/api/voice",{method:"POST",headers:{"x-ksp":"voice"},body:blob,
+            signal:AbortSignal.any([signal,AbortSignal.timeout(15500)])});
+          const result=await res.json();
+          signal.throwIfAborted();
+          if(!res.ok) failure=result.error || "Voice service unavailable.";
+          else {
+            show(result.transcript);
+            const local=guard(result.transcript);
+            intent=result.intent==="pain" || result.intent==="stop" ? result.intent : local || result.intent;
+            timing=result.timing;
+          }
+        }catch{
+          signal.throwIfAborted();
+          failure="Connection lost or timed out. Please try again.";
+        }
+        warn(failure);
+        const reply=play(intent==="excuse" && count.current++%2 ? "later" : intent);
+        if(timing){
+          const now=performance.now();
+          const total=Math.round(now-end);
+          console.info("Voice timing (ms)",{...timing,endpoint:Math.round(sent-end),total});
+          log(intent+" · Saaras "+timing.saaras+" ms · "+(timing.prism===null?"Keyword stop":"Prism "+timing.prism+" ms")+" · Reply "+total+" ms");
+        }
+        await reply;
+        if(intent!=="excuse" && intent!=="other"){
+          set(intent==="tired"?"rest":"stopped");
+          break;
+        }
+      }
+    }catch(e){
+      if(signal.aborted)return;
+      warn(e instanceof DOMException && e.name==="NotAllowedError"?"Allow microphone access in site settings, then retry.":
+        e instanceof Error?e.message:"Microphone or playback unavailable.");
+      set("stopped");say("unsure");
+    }finally{release()}
+  }
+
+  return <main className={careful?"care":""}>
+    <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<small>HINDI + ENGLISH</small>}</header>
     <section>
-      <div className="bubble" lang="hi-Latn">Kal se pakka? Beta,<br/>kal aa gaya. <em>Utho!</em></div>
-      <img src="/mummy.svg" width="300" height="253" alt="Mummy in an orange sari with one eyebrow raised"/>
+      <div className="bubble" lang="hi-Latn">{lines[line][0]}</div>
+      <img src={careful?"/care.svg":"/mummy.svg"} width="300" height="253" alt={careful?"Mummy looking concerned":"Mummy in an orange sari"}/>
     </section>
     <article>
-      <small>SQUATS WITH MUMMY</small>
-      <h1 aria-live="polite">{{idle:"Let’s check your mic",asking:"Allow mic access",recording:"I’m listening…",ready:"Can you hear yourself?"}[phase]}</h1>
-      {clip ? <audio controls src={clip} onError={()=>warn("Playback failed. Try Chrome on Android.")}/> :
-      <p>Say “Mummy, aaj pakka!” and play it back.</p>}
+      <small>VOICE PRACTICE · {busy?"PAUSED":"HINDI"}</small>
+      <h1 aria-live="polite">{titles[phase]}</h1>
+      <p>{lines[line][2]}</p>
+      {heard && <p className="heard">You · {heard}</p>}
       {error && <p role="alert">{error}</p>}
-      <button onClick={live ? finish.current : phase==="asking" ? ()=>{cancel.current();set("idle")} : record}>
-        {live ? "■  Stop recording" : phase==="asking" ? "Cancel" : clip ? "Record again" : "Test my mic  →"}
-      </button>
-      <footer>5 seconds max · Audio stays on this device</footer>
+      {phase==="listening" && <><meter aria-label="Microphone volume" ref={meter}/><button onClick={()=>finish.current()}>Done speaking</button></>}
+      {!busy && <button onClick={begin}>{phase==="idle"?"Start talking  →":"New conversation  →"}</button>}
+      {phase==="idle" && <p>Try “Mummy, mann nahi kar raha.”</p>}
+      {stats && <output>{stats}</output>}
+      <footer>{busy?"Mic records only while listening. Stop ends the conversation.":"Voice clips go to Sarvam for recognition. No camera."}</footer>
     </article>
   </main>;
 }
