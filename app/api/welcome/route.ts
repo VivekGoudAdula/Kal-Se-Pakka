@@ -1,4 +1,5 @@
 import {cleanName,greeting} from "../../../lib/welcome";
+import {language} from "../../../lib/language";
 
 // Only a short name can change. This endpoint never accepts arbitrary speech text.
 let start=0, calls=0;
@@ -9,6 +10,7 @@ export async function POST(req:Request){
   if(!length || length>256)return fail(413);
   const input=await req.json().catch(()=>null);
   const name=cleanName(input?.name);
+  const lang=language(input?.lang);
   if(!name)return fail(400);
   const key=process.env.SARVAM_API_KEY?.trim();
   if(!key)return fail(503);
@@ -19,8 +21,8 @@ export async function POST(req:Request){
       method:"POST",cache:"no-store",signal:AbortSignal.any([req.signal,AbortSignal.timeout(7000)]),
       headers:{"api-subscription-key":key,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:"bulbul:v4-flash",language_code:"hi-IN",speaker:"roopa_hi_companion",
-        text:greeting(name)[1],output_audio_codec:"mp3"
+        model:"bulbul:v4-flash",language_code:lang+"-IN",speaker:"roopa_hi_companion",
+        text:greeting(name,lang)[1],output_audio_codec:"mp3"
       })
     });
     if(!response.ok)return fail(502);

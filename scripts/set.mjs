@@ -10,11 +10,12 @@ try{
   const page=await browser.newPage();
   await page.goto(url+"/squats");
   const modules={};
-  for(const key of ["intent","squats","workout"]){
+  for(const key of ["intent","squats","language","workout"]){
     const source=await readFile("lib/"+key+".ts","utf8");
     const js=ts.transpile(source,{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022});
     modules[key]="data:text/javascript;base64,"+Buffer.from(js
       .replace('"./intent"',JSON.stringify(modules.intent))
+      .replace('"./language"',JSON.stringify(modules.language))
       .replace('import lines from "./lines.json";',"const lines="+await readFile("lib/lines.json","utf8")+";")).toString("base64");
   }
   const events=await page.evaluate(async modules=>{

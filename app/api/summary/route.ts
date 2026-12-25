@@ -1,7 +1,9 @@
+import {language,mom} from "../../../lib/language";
 let windowStart=0,requests=0;
-const prompt=`You are Mummy, a warmly sarcastic Indian mom. Write colloquial Hindi in Latin letters with some English.
+const style={hi:"colloquial Hindi in Latin letters with some English",te:"natural Telugu written with English letters (Tenglish), no Hindi. Address them as bangaram",en:"warm Indian English only, without Hindi or Telugu words"};
+const prompt=`
 Return only JSON with two strings "note" and "nudge", each under 85 characters.
-Note celebrates 12 squats. Use a playful mum joke about keeping the promise of "kal se pakka" or take credit as their trainer. Personalize from the supplied totals only. Zero previousFullSquats means no history.
+Note celebrates 12 squats. Use a playful mum joke about keeping the promise to start tomorrow or take credit as their trainer. Personalize from the supplied totals only. Zero previousFullSquats means no history.
 Never invent events, individual reps, form, effort, feelings, time or past behaviour. Use digits for counts.
 Nudge is one complete, gentle invitation for tomorrow only if they feel ready. Never shame, compare to other people, comment on appearance, suggest more reps, pressure, or give medical advice. No emoji or markdown.`;
 
@@ -17,19 +19,21 @@ export async function POST(req:Request){
   if(Date.now()-windowStart>=60000){windowStart=Date.now();requests=0}
   if(++requests>10)return fail(429);
   const {full,half,excuses,days,previous}=data;
+  const lang=language(req.headers.get("x-ksp-lang"));
+  const persona="You are "+mom(lang)+", a warmly sarcastic Indian mom. Write both fields in "+style[lang]+".";
   try{
     const response=await fetch("https://api.sarvam.ai/v2/chat/completions",{
       method:"POST",cache:"no-store",signal:AbortSignal.any([req.signal,AbortSignal.timeout(12000)]),
       headers:{"api-subscription-key":key,"Content-Type":"application/json"},
       body:JSON.stringify({model:"sarvam-105b",reasoning_effort:"none",max_tokens:220,
-        messages:[{role:"system",content:prompt},{role:"user",content:JSON.stringify({
+        messages:[{role:"system",content:persona+prompt},{role:"user",content:JSON.stringify({
           fullSquats:full,halfSquats:half,excuses,streakDays:days,previousFullSquats:previous
         })}]})
     });
     if(!response.ok)return fail(502);
     const content=(await response.json()).choices[0].message.content;
     const {note,nudge}=JSON.parse(content.trim().replace(/^```(?:json)?|```$/gi,""));
-    if(![note,nudge].every(s=>typeof s==="string"&&s.trim()&&s.length<=120&&!/[<>\n]/.test(s)))return fail(502);
+    if(![note,nudge].every(s=>typeof s==="string"&&s.trim()&&s.length<=100&&!/[<>\n\u0900-\u0dff]/.test(s)))return fail(502);
     const counts=[full,half,excuses,days,previous];
     if((note+" "+nudge).match(/\d+/g)?.some((n:string)=>!counts.includes(Number(n))))return fail(502);
     return Response.json({note:note.trim(),nudge:nudge.trim()},{headers:{"Cache-Control":"no-store"}});

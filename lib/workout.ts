@@ -1,4 +1,5 @@
 import lines from "./lines.json";
+import {clipPath,type Language} from "./language";
 import {guard} from "./intent";
 import type {Speech} from "../app/Mummy";
 import type {MicVAD} from "@ricky0123/vad-web";
@@ -70,7 +71,7 @@ export class Workout {
   private finished=false;
   private target=false;
   paused=true;
-  constructor(private hooks:Hooks){}
+  constructor(private hooks:Hooks,private lang:Language="hi"){}
 
   async prepare(welcome?:(audio:AudioContext,signal:AbortSignal)=>Promise<AudioBuffer>){
     const audio=this.audio;
@@ -80,7 +81,7 @@ export class Workout {
     const personal=welcome?.(audio,signal).catch(()=>null);
     await Promise.all([
       ...(Object.keys(lines) as Line[]).map(async key=>{
-        const response=await fetch("/voice/"+key+".mp3",{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
+        const response=await fetch(clipPath(this.lang,key),{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
         if(!response.ok)throw Error("Missing voice clip");
         this.clips.set(key,await audio.decodeAudioData(await response.arrayBuffer()));
       })]);
@@ -177,7 +178,7 @@ export class Workout {
     this.hooks.pause("Paused · Checking in");
     this.pending++;
     try{
-      const res=await fetch("/api/voice",{method:"POST",headers:{"x-ksp":"voice"},
+      const res=await fetch("/api/voice",{method:"POST",headers:{"x-ksp":"voice","x-ksp-lang":this.lang},
         body:wav(pcm,16000),signal:AbortSignal.any([this.life.signal,AbortSignal.timeout(15000)])});
       const data=await res.json();
       if(this.finished)return;

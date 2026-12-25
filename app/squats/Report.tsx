@@ -1,4 +1,5 @@
 import {useState} from "react";
+import {mom} from "../../lib/language";
 import {challengeText,type ReportData} from "../../lib/habit";
 
 async function picture(data:ReportData,challenge:boolean){
@@ -28,7 +29,7 @@ async function picture(data:ReportData,challenge:boolean){
   block(0,0,1080,1350,0,"#ff682f");
   block(46,56,996,1256,54,ink);block(38,38,996,1256,54,paper);
   text("Kal Se Pakka.",96,147,74,ink,true);
-  text("MUMMY CERTIFIED   /   SQUAT REPORT",100,220,32,teal);
+  text(mom(data.lang).toUpperCase()+" CERTIFIED   /   SQUAT REPORT",100,220,32,teal,false,675);
   const portrait=new Image();
   portrait.src="/mummy-atlas.png";
   try{
@@ -46,8 +47,8 @@ async function picture(data:ReportData,challenge:boolean){
     text(String(value),x,626,70,ink,true,189);
     text(["HALF REPS","EXCUSES","STREAK (DAYS)","BEST SET"][i],x,672,24,teal,false,195);
   });
-  if(challenge)text("Fictional rivals · "+challengeText(data.full),100,746,30);
-  text("MUMMY’S REMARKS",100,821,27,teal);
+  if(challenge)text("Fictional rivals · "+challengeText(data.full,data.lang),100,746,30);
+  text(mom(data.lang).toUpperCase()+"’S REMARKS",100,821,27,teal);
   wrap(data.note,879);
   if(data.nudge){text("TOMORROW",100,1060,27,teal);wrap(data.nudge,1115)}
   return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(),"image/png"));
@@ -70,13 +71,14 @@ export default function Report({data,compare}:{data:ReportData;compare:boolean})
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }catch(e){if(!(e instanceof DOMException&&e.name==="AbortError"))warn(true)}
   }
-  return <section className="report" aria-label="Mummy certified report card">
-    <div className="seal">MUMMY CERTIFIED <span>★</span> REPORT CARD</div>
+  const coach=mom(data.lang);
+  return <section className="report" aria-label={coach+" certified report card"}>
+    <div className="seal">{coach.toUpperCase()} CERTIFIED <span>★</span> REPORT CARD</div>
     <div className="memory"><b>{data.days} day streak</b><span>Best {data.best}</span><span>Excuses {data.excuses}</span></div>
-    {challenge&&<p className="victory">{challengeText(data.full)}</p>}
+    {challenge&&<p className="victory">{challengeText(data.full,data.lang)}</p>}
     <div aria-live="polite">
-      {data.source==="pending"?<p>Mummy is writing your report…</p>:<>
-        <p lang="hi-Latn">{data.note}</p>
+      {data.source==="pending"?<p>{coach} is writing your report…</p>:<>
+        <p lang={data.lang+"-Latn"}>{data.note}</p>
         {data.nudge&&<p><strong>Tomorrow</strong> · {data.nudge}</p>}
         {data.source==="offline"&&<small>105B unavailable · Showing a saved coaching line</small>}
         {data.source==="105B"&&<small>Written with Sarvam 105B</small>}

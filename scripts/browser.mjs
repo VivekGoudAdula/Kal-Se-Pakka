@@ -11,6 +11,9 @@ try {
   page.on("console",msg=>{if(msg.type()==="error") console.error(msg.text().slice(0,160))});
   page.on("response",r=>{if(!r.ok()) console.error(r.status(),r.url())});
   await page.goto((process.argv[2] || "http://127.0.0.1:3002")+"/voice");
+  const lang=process.argv[3]||"hi";
+  const language={te:"Telugu",en:"English",hi:"Hindi"}[lang];
+  await page.getByRole("button",{name:language,exact:true}).click();
   // Feed generated speech through real Web Audio, MediaRecorder and the live route.
   await page.evaluate(()=>{
     const ctx = new AudioContext();
@@ -30,10 +33,10 @@ try {
   const ready=()=>page.getByRole("heading",{name:"I’m listening…"}).waitFor();
   await start();
   console.log("Conversation started");
-  for(const id of ["excuse","pain","tired","stop"]){
+  for(const id of ["excuse","pain","tired","stop",...(lang==="te"?["mixed"]:[])]){
     await ready();
-    await page.evaluate(data=>window.feed(data),(await readFile(".test-voice/"+id+".mp3")).toString("base64"));
-    await page.locator("output").filter({hasText:new RegExp("^"+id+" ")}).waitFor({timeout:20000});
+    await page.evaluate(data=>window.feed(data),(await readFile(".test-voice/"+(lang==="hi"?"":lang+"/")+id+".mp3")).toString("base64"));
+    await page.locator("output").filter({hasText:new RegExp("^"+(id==="mixed"?"pain":id)+" ")}).waitFor({timeout:20000});
     console.log(await page.locator("output").innerText());
     assert(await page.evaluate(()=>!window.input.stream.getAudioTracks()[0].enabled));
     if(id==="excuse")continue;
@@ -49,7 +52,7 @@ try {
   await ready();
   await page.waitForTimeout(500);
   await page.getByText("Done speaking").click();
-  await page.getByRole("alert").waitFor();
+  await page.locator("main [role=alert]").waitFor();
   await page.getByRole("heading",{name:"Stopped"}).waitFor();
   console.log("Local stop and offline fallback passed");
 } finally {

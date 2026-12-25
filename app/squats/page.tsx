@@ -8,11 +8,13 @@ import type {PoseLandmarker} from "@mediapipe/tasks-vision";
 import {Counter,measure,Setup} from "../../lib/squats";
 import Mummy,{type Speech} from "../Mummy";
 import {Workout,type Line} from "../../lib/workout";
-import lines from "../../lib/lines.json";
+import {useCoach} from "../Language";
+import {mom,rivalName} from "../../lib/language";
 import "./camera.css";
 
 const initial={full:0,half:0,angle:0,hint:"Stand sideways to the camera"};
 export default function Squats(){
+  const {lang,lines,select}=useCoach();
   const player=useRef<HTMLVideoElement>(null);
   const overlay=useRef<HTMLCanvasElement>(null);
   const cancel=useRef(()=>{});
@@ -43,7 +45,7 @@ export default function Squats(){
     current.current?.comparisons(value);
     try{localStorage.setItem(rivalKey,value?"on":"off")}catch{storageFailed(true)}
   }
-  const caption=line==="ready"&&personal?greeting(personal):lines[line];
+  const caption=line==="ready"&&personal?greeting(personal,lang):lines[line];
   const active=state==="loading"||state==="tracking";
   function stop(){
     if(!active){cancel.current();animate(null);return}
@@ -90,15 +92,16 @@ export default function Squats(){
       save(updated);
       try{localStorage.setItem(historyKey,JSON.stringify(updated))}catch{storageFailed(true)}
       const excuses=coach?.excuseCount??0;
-      const result:ReportData={full,half,excuses,days:updated.days,best:updated.best,
+      const result:ReportData={full,half,excuses,days:updated.days,best:updated.best,lang,
         challenge:complete&&comparing.current,
-        note:complete?"Baarah ho gaye! Shabaash, training kisne di hai?":"Aaj ka effort yaad rahega, beta.",
-        nudge:complete?"Kal mann kare toh phir milte hain!":"",
+        note:complete?{hi:"Baarah ho gaye! Shabaash, training kisne di hai?",te:"Pannendu ayyaayi! Adi naa bidda!",en:"Twelve! Remind me again, who trained you?"}[lang]:
+          {hi:"Aaj ka effort yaad rahega, beta.",te:"Nee kashtam naaku gurthuntundi, bangaram.",en:"I’ll remember today’s effort, sweetheart."}[lang],
+        nudge:complete?{hi:"Kal mann kare toh phir milte hain!",te:"Repu veelaithe malli kaluddaam!",en:"See you tomorrow if you feel ready!"}[lang]:"",
         source:complete?"pending":"local"};
       if(safe)card(result);
       if(!complete)return;
       const controller=summary.current=new AbortController();
-      void fetch("/api/summary",{method:"POST",headers:{"x-ksp":"summary","Content-Type":"application/json"},
+      void fetch("/api/summary",{method:"POST",headers:{"x-ksp":"summary","x-ksp-lang":lang,"Content-Type":"application/json"},
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(16000)]),
         body:JSON.stringify({full,half,excuses,days:updated.days,previous:prior.last})
       }).then(async response=>{
@@ -131,14 +134,14 @@ export default function Squats(){
             status("");warn(message??"");set("stopped");
             finish(reason==="finish"?"12 squats complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
           }
-        });
+        },lang);
         current.current=coach;
         coach.comparisons(comparing.current);
         try{
-          const custom=await coach.prepare(nickname?(audio,signal)=>welcomeBuffer(audio,nickname,signal):undefined);
+          const custom=await coach.prepare(nickname?(audio,signal)=>welcomeBuffer(audio,nickname,signal,lang):undefined);
           if(custom)personalize(nickname);
-          else if(nickname)notify("Personal greeting unavailable. Using Mummy’s usual welcome.");
-        }catch{return fail("Couldn’t load Mummy’s voice. Check your connection and retry.")}
+          else if(nickname)notify("Personal greeting unavailable. Using the standard welcome.");
+        }catch{return fail("Couldn’t load the coach’s voice. Check your connection and retry.")}
         if(ended)return;
       }
       stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:{facingMode:"user",width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}}});
@@ -228,6 +231,7 @@ export default function Squats(){
   const live=active||!!speech;
   return <main className={live?"squats live"+(speech?" speaking":""):"lobby"}>
     {!live && <Home name={name} edit={value=>{rename(value);if(!value)forgetWelcome()}} begin={begin}
+      lang={lang} select={select} hello={lines.hello[0]}
       habit={habit} compare={compare} toggle={toggle} report={report} storageError={storageError}
       cautious={["pain","unsure","tired"].includes(line)}
       error={error} result={state==="stopped"?{title:ending||"Camera off",...stats,heard,remark:guided?caption[0]:""}:null}/>}
@@ -240,15 +244,15 @@ export default function Squats(){
     </div>
     {guided&&state==="tracking"&&!positioning&&!pause&&<button className={"race"+(stats.full>=9?" passed":"")} onClick={()=>toggle(!compare)}
       aria-pressed={compare} aria-label="Fictional rivals">
-      {compare?<><span>Fictional · You {stats.full}</span><b>{opponent.name} {opponent.score}</b><span>Hide</span></>:"Show fictional rivals"}
+      {compare?<><span>Fictional · You {stats.full}</span><b lang={lang==="te"?"te":"en"}>{rivalName(lang,stats.full>8)} {opponent.score}</b><span>Hide</span></>:"Show fictional rivals"}
     </button>}
     {guided && <div className="coach">
       <Mummy speech={speech} pose={pause?"listen":["pain","unsure","tired","stop"].includes(line)?"care":
         line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
-      <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":"MUMMY COACH"}</small>
+      <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":mom(lang).toUpperCase()+" COACH"}</small>
         <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
-        {(!active||speech||positioning||heard) && <p>{positioning?notice||"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:caption[0]}</p>}
-        {!pause && !positioning && (!active||speech) && <footer>{caption[2]}</footer>}
+        {(!active||speech||positioning||heard) && <p lang={positioning?"en":lang==="hi"?"hi-Latn":lang}>{positioning?notice||"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:caption[0]}</p>}
+        {!pause && !positioning && (!active||speech) && caption[2]&&<footer>{caption[2]}</footer>}
       </div>
     </div>}
     </>}

@@ -1,21 +1,24 @@
 "use client";
 
 import {useEffect, useRef, useState} from "react";
-import lines from "../../lib/lines.json";
+import {useCoach,LanguagePicker} from "../Language";
+import {clipPath,labels,mom,samples} from "../../lib/language";
 import {guard, type Intent} from "../../lib/intent";
 import {listen} from "../../lib/listen";
 import Mummy, {type Speech} from "../Mummy";
 import Link from "next/link";
 
-type Line = keyof typeof lines;
+type Line = keyof ReturnType<typeof useCoach>["lines"];
 const titles = {
   idle:"Talk to Mummy", loading:"Getting ready…", speaking:"Mummy’s talking",
   listening:"I’m listening…", waiting:"Paused · Checking in",
   stopped:"Stopped", rest:"Take a break"
 };
-const clips = new Map<Line,AudioBuffer>();
+const clipsByLanguage = {hi:new Map<Line,AudioBuffer>(),te:new Map<Line,AudioBuffer>(),en:new Map<Line,AudioBuffer>()};
 
 export default function Home(){
+  const {lang,lines,select}=useCoach();
+  const clips=clipsByLanguage[lang];
   const [phase,set] = useState<keyof typeof titles>("idle");
   const [line,say] = useState<Line>("hello");
   const [heard,show] = useState("");
@@ -61,8 +64,8 @@ export default function Home(){
       navigator.wakeLock?.request("screen").then(l=>{if(signal.aborted) void l.release(); else lock=l}).catch(()=>{});
       const load = async(id:Line)=>{
         if(clips.has(id)) return;
-        const res = await fetch("/voice/"+id+".mp3",{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
-        if(!res.ok) throw Error("Couldn’t load Mummy’s voice. Try again.");
+        const res = await fetch(clipPath(lang,id),{signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])});
+        if(!res.ok) throw Error("Couldn’t load the coach’s voice. Try again.");
         clips.set(id,await audio.decodeAudioData(await res.arrayBuffer()));
       };
       await Promise.all((Object.keys(lines) as Line[]).map(load));
@@ -100,7 +103,7 @@ export default function Home(){
         let intent:Intent="unsure";
         let timing, failure="";
         try{
-          const res=await fetch("/api/voice",{method:"POST",headers:{"x-ksp":"voice"},body:blob,
+          const res=await fetch("/api/voice",{method:"POST",headers:{"x-ksp":"voice","x-ksp-lang":lang},body:blob,
             signal:AbortSignal.any([signal,AbortSignal.timeout(15500)])});
           const result=await res.json();
           signal.throwIfAborted();
@@ -140,7 +143,7 @@ export default function Home(){
   return <main className={careful?"care":""}>
     <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/squats">Live workout →</Link>}</header>
     <section>
-      <div className="bubble" lang="hi-Latn">{lines[line][0]}</div>
+      <div className="bubble" lang={lang==="hi"?"hi-Latn":lang}>{lines[line][0]}</div>
       <Mummy speech={speech} pose={
         phase==="listening" || phase==="waiting" ? "listen" :
         careful || line==="stop" ? "care" :
@@ -149,14 +152,15 @@ export default function Home(){
       }/>
     </section>
     <article>
-      <small>VOICE PRACTICE · {phase==="listening"?"MIC ON":busy?"MIC OFF":"HINDI"}</small>
-      <h1 aria-live="polite">{titles[phase]}</h1>
-      <p>{lines[line][2]}</p>
+      {!busy&&<LanguagePicker lang={lang} select={next=>{select(next);set("idle");say("hello");show("");log("");warn("");count.current=0}}/>}
+      <small>VOICE PRACTICE · {phase==="listening"?"MIC ON":busy?"MIC OFF":labels[lang].toUpperCase()}</small>
+      <h1 aria-live="polite">{titles[phase].replace("Mummy",mom(lang))}</h1>
+      {lines[line][2]&&<p>{lines[line][2]}</p>}
       {heard && <p className="heard">You · {heard}</p>}
       {error && <p role="alert">{error}</p>}
       {phase==="listening" && <><meter aria-label="Microphone volume" ref={meter}/><button onClick={()=>finish.current()}>Done speaking</button></>}
       {!busy && <button onClick={begin}>{phase==="idle"?"Start talking  →":"New conversation  →"}</button>}
-      {phase==="idle" && <p>Try “Mummy, mann nahi kar raha.”</p>}
+      {phase==="idle" && <p>Try “{samples[lang]}”</p>}
       {stats && <output>{stats}</output>}
       <footer>{busy?"Mic records only while listening. Stop ends the conversation.":"Voice clips go to Sarvam for recognition. No camera."}</footer>
     </article>

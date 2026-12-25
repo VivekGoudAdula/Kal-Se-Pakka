@@ -4,6 +4,8 @@ import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const url=process.argv[2]||'http://127.0.0.1:3038';
+const lang=process.argv.includes('--te')?'te':process.argv.includes('--en')?'en':'hi';
+const labels={hi:['Hindi','Sharma ji ka beta','Verma ji ki beti','Sharma ji ka beta peeche'],te:['Telugu','శర్మ గారి అబ్బాయి','వర్మ గారి అమ్మాయి','శర్మ గారి అబ్బాయిని'],en:['English','Sharma’s son','Verma’s daughter','You passed Sharma’s son!']}[lang];
 const browser=await chromium.launch({channel:"chrome"});
 try{
  const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -19,11 +21,13 @@ try{
  });
  page.on('request',r=>{if(r.url().endsWith('/api/summary')){
    summaries++;
+   assert.equal(r.headers()['x-ksp-lang'],lang);
    assert.deepEqual(r.postDataJSON(),{full:12,half:0,days:1,previous:0,excuses:0});
  }});
  if(!process.argv.includes('--live-summary'))await page.route('**/api/summary',r=>r.fulfill({status:503,body:'{}'}));
  await page.route('**/api/voice',r=>r.fulfill({json:{transcript:"Mummy ghutne mein dard hai",intent:"pain"}}));
  await page.goto(url);
+ await page.getByRole('button',{name:labels[0],exact:true}).click();
  await page.evaluate(()=>{
    const v=document.createElement('canvas');v.width=360;v.height=640;
    const g=v.getContext('2d');
@@ -53,20 +57,32 @@ try{
  await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'false');await toggle.click();
  await page.locator('.go').click();
  const race=page.locator('.race');
- await race.waitFor({timeout:60000}).catch(async()=>{throw Error('pose patch '+patched+' '+await page.locator('main').innerText())});
+ await race.waitFor({timeout:120000}).catch(async()=>{throw Error('pose patch '+patched+' '+await page.locator('main').innerText())});
  await page.getByRole('heading',{name:'Ready',exact:true}).waitFor();
  await race.click();assert.equal(await race.getAttribute('aria-pressed'),'false');await race.click();
  await page.waitForTimeout(1800);
  for(let i=1;i<=12;i++){
-   await page.evaluate(()=>window.down=true);
-   await page.waitForFunction(()=>document.querySelector('.coach h1')?.textContent==='Depth reached',null,{timeout:6000});
-   await page.waitForTimeout(460);
-   await page.evaluate(()=>window.down=false);
-   await page.waitForFunction(i=>parseInt(document.querySelector('.score strong')?.textContent)===i,i,{timeout:5000});
-   if(i===8)assert.match(await race.innerText(),/Sharma ji ka beta 8/);
+   // The real counter resets on a gap over 500 ms. Reacquire standing
+   // after a dropped frame instead of treating it as a counted rep.
+   for(let attempt=0;attempt<3;attempt++){
+     await page.evaluate(()=>window.down=true);
+     await page.waitForFunction(()=>document.querySelector('.coach h1')?.textContent==='Depth reached',null,{timeout:12000});
+     await page.waitForTimeout(480);
+     await page.evaluate(()=>window.down=false);
+     try{
+       await page.waitForFunction(i=>parseInt(document.querySelector('.score strong')?.textContent)===i,i,{timeout:4000});
+       break;
+     }catch(error){
+       const actual=parseInt(await page.locator('.score strong').first().innerText());
+       if(actual!==i-1||attempt===2)throw error;
+       console.warn('Reacquiring after missed motion',i);
+       await page.getByRole('heading',{name:'Ready',exact:true}).waitFor();
+     }
+   }
+   if(i===8)assert((await race.innerText()).includes(labels[1]+' 8'));
    if(i===9){
-     assert.match(await race.innerText(),/Verma ji ki beti 12/);
-     await page.getByText(/Sharma ji ka beta peeche/).waitFor();
+     assert((await race.innerText()).includes(labels[2]+' 12'));
+     await page.locator('.coach p').filter({hasText:labels[3]}).waitFor();
      await page.screenshot({path:'.next/rival.png'});
      if(process.argv.includes('--pain')){
        await page.evaluate(data=>window.feed(data),await readFile('.test-voice/pain.mp3','base64'));

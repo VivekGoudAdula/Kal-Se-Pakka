@@ -1,12 +1,28 @@
 // Offline server-side build step. Only fixed scripts go to Bulbul.
 import { mkdir, writeFile, stat } from 'node:fs/promises';
-import lines from '../lib/lines.json' with { type: 'json' };
+import hi from '../lib/lines.json' with { type: 'json' };
+import te from '../lib/te.json' with { type: 'json' };
+import en from '../lib/en.json' with { type: 'json' };
+const lang=process.argv.find(s=>s.startsWith("--lang="))?.slice(7)??"hi";
+if(!["hi","te","en"].includes(lang))throw Error("Choose hi, te or en");
+const lines={hi,te,en}[lang];
 const key = process.env.SARVAM_API_KEY;
 if (!key) throw Error('Set SARVAM_API_KEY in .env');
 const fixtures = process.argv.includes('--fixtures');
-const directory = fixtures ? '.test-voice' : 'public/voice';
+const directory = (fixtures ? '.test-voice' : 'public/voice')+(lang==="hi"?"":"/"+lang);
 await mkdir(directory,{recursive:true});
-const texts = fixtures ? {
+const texts = fixtures ? lang==="te"?{
+  excuse:"అమ్మా, ఈ రోజు మూడ్ లేదు, రేపటి నుంచి చేస్తాను.",
+  pain:"అమ్మా, నా మోకాలికి నొప్పిగా ఉంది.",
+  tired:"అమ్మా, బాగా అలసిపోయాను, రెస్ట్ కావాలి.",
+  stop:"అమ్మా, చాలు ఆపేయ్.",
+  mixed:"అమ్మా, నా knee లో pain వస్తోంది."
+}:lang==="en"?{
+  excuse:"Mummy, I feel lazy. I'll start tomorrow.",
+  pain:"Mummy, my knee hurts.",
+  tired:"I'm tired. I need a break.",
+  stop:"Please stop the workout."
+}:{
   excuse:'मम्मी, आज मन नहीं कर रहा है। कल से पक्का।',
   tired:'मम्मी, मैं थक गया हूँ।',
   pain:'मम्मी, मेरे घुटने में दर्द हो रहा है।',
@@ -19,7 +35,7 @@ for (const [id,text] of Object.entries(texts)) {
   const res = await fetch('https://api.sarvam.ai/text-to-speech',{
     method:'POST',signal:AbortSignal.timeout(20000),
     headers:{'api-subscription-key':key,'Content-Type':'application/json'},
-    body:JSON.stringify({text,model:'bulbul:v4-flash',language_code:'hi-IN',
+    body:JSON.stringify({text,model:'bulbul:v4-flash',language_code:lang+'-IN',
       speaker:fixtures?'aditya_hi_conversational':'roopa_hi_companion',output_audio_codec:'mp3'})
   });
   if (!res.ok) throw Error('Bulbul HTTP '+res.status);

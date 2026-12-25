@@ -5,15 +5,19 @@ import {cleanName,greeting,welcomeBuffer} from "../../lib/welcome";
 import "./home.css";
 import {remember,streak,type HistoryData,type ReportData} from "../../lib/habit";
 import Report from "./Report";
+import {LanguagePicker} from "../Language";
+import {clipPath,labels,mom,samples,type Language} from "../../lib/language";
 
 type Props={
+  lang:Language; select:(lang:Language)=>void;hello:string;
   habit:HistoryData; compare:boolean; toggle:(value:boolean)=>void;
   report:ReportData|null; cautious:boolean; storageError:boolean;
   name:string; edit:(name:string)=>void; begin:(guided:boolean)=>void; error:string;
   result:null|{title:string;full:number;half:number;heard:string;remark:string}
 };
 
-export default function Home({name,edit,begin,error,result,habit,compare,toggle,report,cautious,storageError}:Props){
+export default function Home({name,edit,begin,error,result,habit,compare,toggle,report,cautious,storageError,lang,select,hello}:Props){
+  const coach=mom(lang);
   const [speech,animate]=useState<Speech|null>(null);
   const [loading,load]=useState(false);
   const [message,warn]=useState("");
@@ -41,8 +45,8 @@ export default function Home({name,edit,begin,error,result,habit,compare,toggle,
     cancel.current=()=>{controller.abort();if(ctx.state!=="closed")void ctx.close()};
     try{
       await ctx.resume();
-      const buffer=nickname?await welcomeBuffer(ctx,nickname,signal):
-        await ctx.decodeAudioData(await (await fetch("/voice/hello.mp3",{signal})).arrayBuffer());
+      const buffer=nickname?await welcomeBuffer(ctx,nickname,signal,lang):
+        await ctx.decodeAudioData(await (await fetch(clipPath(lang,"hello"),{signal})).arrayBuffer());
       signal.throwIfAborted();
       const source=ctx.createBufferSource();
       source.buffer=buffer;source.connect(ctx.destination);
@@ -62,28 +66,29 @@ export default function Home({name,edit,begin,error,result,habit,compare,toggle,
     <div className="homeGrid">
       <div className="poster">
         <div className="portrait"><Mummy speech={speech} pose={speech?"greet":rest?"care":"idle"}/></div>
-        <div className="quote" lang="hi-Latn">{preview?greeting(preview)[0]:result?.remark||remember(habit)||"Kal se pakka? Beta, kal aa gaya. Utho!"}</div>
+        <div className="quote" lang={lang==="hi"?"hi-Latn":lang}>{preview?greeting(preview,lang)[0]:result?.remark||remember(habit,undefined,lang)||hello}</div>
         <svg className="spark" viewBox="0 0 82 88" fill="#ff642b" aria-hidden="true"><path d="M31 0Q32 31 62 37Q33 40 31 76Q28 42 0 37Q28 33 31 0Z"/><path d="M66 49Q67 66 82 69Q67 71 66 88Q64 71 50 69Q64 66 66 49Z"/></svg>
       </div>
       <div className="intro">
-        <small className="eyebrow">HINDI + HINGLISH <i/> 1 SET <i/> 12 REPS</small>
+        <LanguagePicker lang={lang} select={next=>{stop();show("");warn("");select(next)}}/>
+        <small className="eyebrow">{labels[lang].toUpperCase()} <i/> 1 SET <i/> 12 REPS</small>
         {result?<><h1>{result.title}</h1>
           <p className="summary"><strong>{result.full}</strong> full squats <strong>{result.half}</strong> half squats</p>
           {result.heard&&<p className="heard">You · {result.heard}</p>}</>:
-        <><h1>Squats with<br/><em>Mummy.</em></h1>
+        <><h1>Squats with<br/><em>{coach}.</em></h1>
           <p className="lead">She counts your reps, roasts your half squats and listens when you need a break.</p></>}
         {error&&<p role="alert">{error}</p>}
         {storageError&&<p role="alert">Browser storage unavailable. Your progress may disappear on reload.</p>}
         {report?<Report data={report} compare={compare}/>:!cautious&&habit.best>0&&
           <div className="memory"><b>{streak(habit)} day streak</b><span>Best {habit.best}</span><span>Last set {habit.last}</span></div>}
         <form onSubmit={e=>{e.preventDefault();if(!invalid){stop();begin(true)}}}>
-          <label htmlFor="nickname">What should Mummy call you? <span>Optional</span></label>
+          <label htmlFor="nickname">What should {coach} call you? <span>Optional</span></label>
           <div className="nameBox">
             <input id="nickname" placeholder="Your first name" autoComplete="given-name" maxLength={32} value={name}
               onChange={e=>{stop();show("");warn("");edit(e.target.value)}} aria-invalid={invalid}/>
             <button type="button" className="preview" onClick={hear} disabled={invalid}>
               <svg width="19" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round"><path d="M2 9v3m4-7v10m4-13v16m4-12v8m4-6v4"/></svg>
-              {loading?"Cancel":speech?"Stop audio":"Hear Mummy"}
+              {loading?"Cancel":speech?"Stop audio":"Hear "+coach}
             </button>
           </div>
           {(invalid||message)&&<p role="alert">{invalid?"Use a short name with letters only.":message}</p>}
@@ -103,10 +108,10 @@ export default function Home({name,edit,begin,error,result,habit,compare,toggle,
       <ol>
         <li><strong>Prop up your phone</strong> at hip height. Allow camera and mic access. Headphones help prevent echo.</li>
         <li><strong>Stand sideways.</strong> Step back until your shoulder, hip, knee and ankle fit. Hold still for 1.5 seconds and wait for Mummy.</li>
-        <li><strong>Move at your own pace.</strong> Return to standing for each count. Half squats stay separate. Keep within your comfortable range.</li>
-        <li><strong>Say “bas ho gaya” to end.</strong> Speech can be missed. Stop moving and tap Stop if you need to. A pain report ends the set.</li>
+        <li><strong>Move at your own pace.</strong> Return to standing for each count. Half squats stay separate. Try saying “{samples[lang]}”</li>
+        <li><strong>Say “{lang==="hi"?"bas ho gaya":lang==="te"?"Amma, chaalu":"stop"}” to end.</strong> Speech can be missed. Stop moving and tap Stop if you need to. A pain report ends the set.</li>
       </ol>
-      <p>Try Hear Mummy first for a Bulbul greeting without camera or mic access.</p>
+      <p>Try Hear {coach} first for a Bulbul greeting without camera or mic access.</p>
       <p>Fictional rivals are optional. Pass Sharma ji’s son at nine, then match Verma ji’s daughter at twelve. Tap the scoreboard to hide it.</p>
       <p>One full squat keeps your streak for the day. This browser remembers your streak, best and last set. Completed guided sets send only counts to Sarvam for your report.</p>
     </dialog>
