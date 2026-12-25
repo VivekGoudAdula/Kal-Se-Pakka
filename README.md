@@ -1,6 +1,16 @@
 # Kal Se Pakka
 
-Hindi / Hinglish voice practice for a squat coach. Start talking, wait for Mummy to finish, then speak. She teases harmless excuses, offers rest for fatigue and drops the jokes on a warning. Camera and rep tracking are future work.
+Hindi / Hinglish squat coach with two practice modes. Start talking, wait for Mummy to finish, then speak. She teases harmless excuses, offers rest for fatigue and drops the jokes on a warning. Choose **Squat camera** for on-device counting with the microphone off.
+
+## Squat camera
+
+Open /squats on localhost or HTTPS. Prop your phone at hip height, turn sideways, show your whole body and stand still until Ready. The mirrored skeleton shows the tracked knee in orange. The camera stops on Stop or when the page is hidden.
+
+The counter estimates angles from the side view. A full rep needs a bent knee (at most 110°), a thigh within about 10° of horizontal or lower, and a return to standing. A shallower bend with enough hip movement increments only the half count. Occlusion or an extended gap discards the current attempt. Estimates depend on framing and perspective. Use a comfortable range.
+
+The app serves Google's [Pose Landmarker Lite](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) and the MediaPipe runtime locally. npm run dev and npm run build prepare the runtime from the installed package. Camera frames are never uploaded.
+
+Run `node --experimental-strip-types --test scripts/squats.test.mjs` for simulated counter tests. Run `node scripts/camera.mjs http://localhost:3000 path/to/pose.jpg` with [Google's pose fixture](https://storage.googleapis.com/mediapipe-assets/pose.jpg) for Chrome camera checks. Physical acceptance requires ten correctly counted full repetitions and separate shallow attempts on a phone.
 
 ## Setup
 

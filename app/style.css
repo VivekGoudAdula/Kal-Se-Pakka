@@ -5,6 +5,7 @@ header,section,article{display:flex;align-items:center}
 header{justify-content:space-between;padding:24px 0 30px}
 b,h1,.bubble{font:600 clamp(23px,6vw,30px)/1.1 Fredoka,sans-serif}
 span,em,small{color:#bc380d;font-style:normal}
+.mode{color:#96330f;font-weight:800;font-size:14px;text-underline-offset:4px;padding:12px 0}
 small{font-size:11px;font-weight:800;letter-spacing:1.2px}
 section,article{flex-direction:column;text-align:center}
 .bubble,article{border:2.5px solid;background:#fffdf6;box-shadow:0 5px #351d21}

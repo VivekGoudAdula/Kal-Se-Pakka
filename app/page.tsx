@@ -5,6 +5,7 @@ import lines from "../lib/lines.json";
 import {guard, type Intent} from "../lib/intent";
 import {listen} from "../lib/listen";
 import Mummy, {type Speech} from "./Mummy";
+import Link from "next/link";
 
 type Line = keyof typeof lines;
 const titles = {
@@ -137,7 +138,7 @@ export default function Home(){
   }
 
   return <main className={careful?"care":""}>
-    <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<small>HINDI + ENGLISH</small>}</header>
+    <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/squats">Squat camera →</Link>}</header>
     <section>
       <div className="bubble" lang="hi-Latn">{lines[line][0]}</div>
       <Mummy speech={speech} pose={

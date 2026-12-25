@@ -1,0 +1,12 @@
+.squats{max-width:640px;width:100%}
+.squats header{margin:0}
+.score{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:6px 0 16px}
+.score div+div{border-left:1px solid #d5b598}
+.score strong{display:block;font:600 clamp(32px,8vw,48px) Fredoka,sans-serif}
+.score small{font-size:clamp(9px,2.5vw,12px);letter-spacing:.5px}
+.view{position:relative;overflow:hidden;background:#26191b;border-radius:22px;height:clamp(225px,49svh,620px);margin-bottom:14px}
+.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1);box-shadow:none;border:0;border-radius:0;margin:0}
+.squats article{display:flex;width:100%;padding:18px}
+.squats article p{max-width:400px}
+@media(max-height:700px){.squats header{min-height:64px;padding:6px 0}.view{height:42svh}.squats article{padding:10px}}
+

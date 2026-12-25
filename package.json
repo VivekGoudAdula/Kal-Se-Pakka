@@ -2,6 +2,8 @@
   "name": "kal-se-pakka",
   "private": true,
   "scripts": {
+    "predev": "node scripts/vision.mjs",
+    "prebuild": "node scripts/vision.mjs",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
@@ -10,6 +12,7 @@
   "dependencies": {
     "@fontsource/dm-sans": "^5",
     "@fontsource/fredoka": "^5",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
