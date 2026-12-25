@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from "react";
 import lines from "../lib/lines.json";
 import {guard, type Intent} from "../lib/intent";
 import {listen} from "../lib/listen";
+import Mummy, {type Speech} from "./Mummy";
 
 type Line = keyof typeof lines;
 const titles = {
@@ -24,7 +25,8 @@ export default function Home(){
   const meter = useRef<HTMLMeterElement>(null);
   const count = useRef(0);
   const busy = !["idle","rest","stopped"].includes(phase);
-  const careful = line==="pain" || line==="unsure";
+  const [speech,animate]=useState<Speech|null>(null);
+  const careful = line==="pain" || line==="unsure" || line==="tired";
   function stop(){
     cancel.current();
     set("stopped");
@@ -74,10 +76,16 @@ export default function Home(){
         source.buffer=clips.get(id)!;
         source.connect(audio.destination);
         return new Promise<void>((resolve,reject)=>{
-          const abort=()=>{source.stop();reject(signal.reason)};
+          const abort=()=>{animate(null);source.stop();reject(signal.reason)};
           signal.addEventListener("abort",abort,{once:true});
-          source.onended=()=>{signal.removeEventListener("abort",abort);resolve()};
-          source.start();
+          source.onended=()=>{
+            signal.removeEventListener("abort",abort);
+            if(!signal.aborted) animate(null);
+            resolve();
+          };
+          const start=audio.currentTime;
+          source.start(start);
+          animate({buffer:clips.get(id)!,clock:audio,start});
         });
       }
       if(phase==="idle") await play("hello");
@@ -132,10 +140,10 @@ export default function Home(){
     <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<small>HINDI + ENGLISH</small>}</header>
     <section>
       <div className="bubble" lang="hi-Latn">{lines[line][0]}</div>
-      <img src={careful?"/care.svg":"/mummy.svg"} width="300" height="253" alt={careful?"Mummy looking concerned":"Mummy in an orange sari"}/>
+      <Mummy care={careful} speech={speech}/>
     </section>
     <article>
-      <small>VOICE PRACTICE · {busy?"PAUSED":"HINDI"}</small>
+      <small>VOICE PRACTICE · {phase==="listening"?"MIC ON":busy?"MIC OFF":"HINDI"}</small>
       <h1 aria-live="polite">{titles[phase]}</h1>
       <p>{lines[line][2]}</p>
       {heard && <p className="heard">You · {heard}</p>}
