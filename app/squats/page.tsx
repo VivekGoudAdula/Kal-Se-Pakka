@@ -3,7 +3,7 @@
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import type {PoseLandmarker} from "@mediapipe/tasks-vision";
-import {Counter,measure} from "../../lib/squats";
+import {Counter,measure,Setup} from "../../lib/squats";
 import Mummy,{type Speech} from "../Mummy";
 import {Workout,type Line} from "../../lib/workout";
 import lines from "../../lib/lines.json";
@@ -18,6 +18,7 @@ export default function Squats(){
   const [stats,show]=useState(initial);
   const [error,warn]=useState("");
   const [guided,guide]=useState(true);
+  const [positioning,position]=useState(false);
   const [line,say]=useState<Line>("hello");
   const [speech,animate]=useState<Speech|null>(null);
   const [pause,status]=useState("");
@@ -41,10 +42,12 @@ export default function Squats(){
     const ctx=canvas.getContext("2d")!;
     let stream:MediaStream|undefined,model:PoseLandmarker|undefined,lock:WakeLockSentinel|undefined;
     let ended=false,frame=0,last=-1,previous=-1,until=0,result="";
-    const counter=new Counter();
+    const counter=new Counter(),setup=new Setup();
+    let waiting=coached;
     let coach:Workout|undefined;
     const release=()=>{
       ended=true;
+      position(false);
       cancelAnimationFrame(frame);
       stream?.getTracks().forEach(t=>t.stop());
       video.srcObject=null;
@@ -53,7 +56,7 @@ export default function Squats(){
       void lock?.release();
     };
     cancel.current=()=>{coach?.close();release()};
-    guide(coached);say("hello");animate(null);status("");transcript("");finish("");
+    guide(coached);position(coached);say("hello");animate(null);status("");transcript("");finish("");
     set("loading");warn("");show(initial);
     function fail(message:string){
       if(ended)return;
@@ -80,12 +83,13 @@ export default function Squats(){
         try{await coach.prepare()}catch{return fail("Couldn’t load Mummy’s voice. Check your connection and retry.")}
         if(ended)return;
       }
-      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720}}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:720}}});
       if(ended){stream.getTracks().forEach(t=>t.stop());return}
       stream.getVideoTracks()[0].onended=()=>fail("Camera disconnected. Please reconnect and retry.");
       if(coach){
         const mic=stream.getAudioTracks()[0];
         if(!mic)return fail("Microphone unavailable. Set stopped.");
+        mic.enabled=false;
         mic.onended=mic.onmute=()=>fail("Microphone disconnected. Set stopped.");
       }
       video.srcObject=new MediaStream(stream.getVideoTracks());
@@ -105,7 +109,14 @@ export default function Squats(){
       });
       if(ended){detector.close();return}
       model=detector;
-      if(coach)coach.start(stream);
+      if(coach){
+        try{
+          const {MicVAD}=await import("@ricky0123/vad-web");
+          if(ended)return;
+          await coach.connect(stream,MicVAD);
+          if(ended)return;
+        }catch{return fail("Couldn’t start speech detection. Reload or use camera only.")}
+      }
       set("tracking");
       function tick(now:number){
         if(ended)return;
@@ -117,7 +128,14 @@ export default function Squats(){
           if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
           const points=detector.detectForVideo(video,now).landmarks[0]??[];
           const sample=measure(points,w,h,counter.side);
-          const hint=coach?.paused?"Paused":counter.update(sample,now);
+          if(waiting && setup.ready(sample,points,now)){
+            waiting=false;
+            position(false);
+            stream!.getAudioTracks()[0].enabled=true;
+            coach!.start();
+          }
+          const hint=waiting?(sample && sample.angle>=158?"Hold still for a moment":"Step back and stand tall"):
+            coach?.paused?"Paused":counter.update(sample,now);
           if(hint==="Full squat!" || hint.startsWith("Half squat"))coach?.rep(counter.full,hint.startsWith("Half"));
           if(hint==="Full squat!"||hint.startsWith("Half squat")){until=now+1200;result=hint}
           if(!sample || hint==="Tracking squat")until=0;
@@ -155,11 +173,11 @@ export default function Squats(){
     </div>
     {guided && <div className="coach">
       <Mummy speech={speech} pose={pause?"listen":["pain","unsure","tired","stop"].includes(line)?"care":
-        ["half","half2","excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
-      <div><small>{active?state==="loading"?"GETTING READY":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":"MUMMY COACH"}</small>
+        line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
+      <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":"MUMMY COACH"}</small>
         <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
-        <p>{pause?"Counting is on hold.":lines[line][0]}</p>
-        {!pause && <footer>{lines[line][2]}</footer>}
+        <p>{positioning?"Take your time. Stand sideways with your shoulder, hip and ankle visible.":pause?"Counting is on hold.":lines[line][0]}</p>
+        {!pause && !positioning && <footer>{lines[line][2]}</footer>}
       </div>
     </div>}
     <div className="view" hidden={!active}>
@@ -175,7 +193,7 @@ export default function Squats(){
       {!active && <><p>Mummy counts 12 full squats. Speak anytime to pause. Say “bas ho gaya” to end. Voice clips go to Sarvam.</p>
         <button onClick={()=>begin(true)}>Start workout →</button>
         <button className="practice" onClick={()=>begin(false)}>Start camera only</button></>}
-      {active && <p>{guided?"Speak over Mummy to pause. Use Stop if she misses you.":"Return to standing to count each rep."}</p>}
+      {active && <p>{positioning?"Wait for Mummy’s ready cue before starting.":guided?"Speak over Mummy to pause. Use Stop if she misses you.":"Return to standing to count each rep."}</p>}
       <footer>Estimated depth · Stay within your comfortable range.<br/>Camera frames stay on this device.</footer>
     </article>
   </main>;

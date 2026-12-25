@@ -21,6 +21,26 @@ export function measure(points:Point[],width:number,height:number,locked?:number
   return best;
 }
 
+export class Setup {
+  private anchor?:Point;
+  private since=0;
+  private last=0;
+  ready(sample:Sample|null,points:Point[],now:number){
+    if(!sample || sample.angle<158 || sample.height<=.86){
+      this.anchor=undefined;
+      return false;
+    }
+    const hip=points[23+sample.side];
+    if(!this.anchor || now-this.last>500 ||
+      Math.hypot(hip.x-this.anchor.x,hip.y-this.anchor.y)>.045){
+      this.anchor=hip;
+      this.since=now;
+    }
+    this.last=now;
+    return now-this.since>=1500;
+  }
+}
+
 export class Counter{
   full=0;
   half=0;

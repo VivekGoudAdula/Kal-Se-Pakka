@@ -1,8 +1,27 @@
 import lines from "./lines.json";
 import {guard} from "./intent";
 import type {Speech} from "../app/Mummy";
+import type {MicVAD} from "@ricky0123/vad-web";
 
 export type Line=keyof typeof lines;
+const roasts=(Object.keys(lines) as Line[]).filter(key=>key.startsWith("roast"));
+const deck:Line[]=[];
+let last:Line|undefined;
+export function nextRoast(){
+  if(!deck.length){
+    deck.push(...roasts);
+    for(let i=deck.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [deck[i],deck[j]]=[deck[j],deck[i]];
+    }
+    try{last??=localStorage.getItem("lastRoast") as Line}catch{}
+    const end=deck.length-1;
+    if(deck[end]===last)[deck[0],deck[end]]=[deck[end],deck[0]];
+  }
+  last=deck.pop()!;
+  try{localStorage.setItem("lastRoast",last)}catch{}
+  return last;
+}
 type Ending="pain"|"stop"|"tired"|"unsure"|"finish";
 type Hooks={
   pause:(status:string)=>void;
@@ -28,12 +47,12 @@ export class Workout {
   private audio=new AudioContext();
   private clips=new Map<Line,AudioBuffer>();
   private source?:AudioBufferSourceNode;
-  private mic?:AudioWorkletNode;
-  private input?:MediaStreamAudioSourceNode;
-  private request?:AbortController;
+  private mic?:MicVAD;
+  private pending=0;
+  private talking=false;
+  private speechTimer=0;
+  private queue:Line[]=[];
   private life=new AbortController();
-  private lastHalf=-Infinity;
-  private jokes=0;
   private excuses=0;
   private finished=false;
   private target=false;
@@ -45,7 +64,7 @@ export class Workout {
     await audio.resume();
     const {signal}=this.life;
     signal.throwIfAborted();
-    await Promise.all([audio.audioWorklet.addModule("/workout-mic.js"),
+    await Promise.all([
       ...(Object.keys(lines) as Line[]).map(async key=>{
         const response=await fetch("/voice/"+key+".mp3",{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
         if(!response.ok)throw Error("Missing voice clip");
@@ -53,27 +72,40 @@ export class Workout {
       })]);
   }
 
-  start(stream:MediaStream){
+  async connect(stream:MediaStream,Detector:typeof MicVAD){
     const audio=this.audio;
-    const mic=this.mic=new AudioWorkletNode(audio,"workout-mic");
-    this.input=audio.createMediaStreamSource(stream);
-    this.input.connect(mic);
-    mic.connect(audio.destination); // Worklet outputs silence, never mic audio.
-    mic.onprocessorerror=()=>this.end("unsure","Listening interrupted.");
+    const base=new URL("/vision/",location.href).href;
+    const detector=await Detector.new({
+      model:"v5",audioContext:audio,baseAssetPath:base,onnxWASMBasePath:base,
+      getStream:async()=>stream,pauseStream:async()=>{},
+      ortConfig:ort=>{ort.env.wasm.numThreads=1},
+      positiveSpeechThreshold:.6,negativeSpeechThreshold:.35,
+      minSpeechMs:96,preSpeechPadMs:300,redemptionMs:800,
+      onSpeechRealStart:()=>{
+        if(this.finished)return;
+        this.talking=this.paused=true;
+        this.queue=[];
+        this.interrupt();
+        this.hooks.pause("Paused · Listening…");
+        this.speechTimer=window.setTimeout(()=>this.end("unsure","Speech was too long."),12000);
+      },
+      onSpeechEnd:samples=>{
+        if(this.finished)return;
+        clearTimeout(this.speechTimer);
+        this.talking=false;
+        this.paused=true;
+        void this.decide(Int16Array.from(samples,v=>Math.max(-1,Math.min(1,v))*32767));
+      }
+    });
+    if(this.finished){await detector.destroy();return}
+    this.mic=detector;
+    if(!detector.listening)throw Error("Microphone detector unavailable");
     audio.onstatechange=()=>{
       if(audio.state!=="running" && !this.finished)this.end("unsure","Audio interrupted.");
     };
-    mic.port.onmessage=({data})=>{
-      if(this.finished)return;
-      if(data==="onset"){
-        this.paused=true;
-        this.interrupt();
-        this.hooks.pause("Paused · Listening…");
-        // Never resume on an old decision when another utterance has begun.
-        if(this.request)this.end("unsure","Overlapping speech. Set stopped.");
-      }else if(data instanceof Int16Array)void this.decide(data);
-      else this.end("unsure","Couldn’t separate speech from background sound.");
-    };
+  }
+  start(){
+    if(this.finished)return;
     this.paused=false;
     this.play("ready");
   }
@@ -99,6 +131,7 @@ export class Workout {
       source.disconnect();
       this.hooks.display(key,null);
       after?.();
+      if(!this.finished)this.drain();
     };
     source.start(start);
     this.hooks.display(key,{buffer,clock:this.audio,start});
@@ -106,28 +139,29 @@ export class Workout {
 
   rep(full:number,half:boolean){
     if(this.finished || this.paused)return;
-    if(half){
-      if(performance.now()-this.lastHalf<7000 || this.source)return;
-      this.lastHalf=performance.now();
-      this.play(this.jokes++%2?"half2":"half");
-      return;
+    if(half)this.queue.push(nextRoast());
+    else {
+      this.target=full===12;
+      if(this.target){this.paused=true;this.queue=[]}
+      this.queue.push(("rep"+full) as Line);
     }
-    this.target=full===12;
-    if(this.target)this.paused=true;
-    this.play(("rep"+full) as Line,()=>{
-      if(this.target)this.end("finish");
-    });
+    this.drain();
+  }
+  private drain(){
+    if(this.source||this.finished)return;
+    const key=this.queue.shift();
+    if(key)this.play(key,()=>{if(key==="rep12")this.end("finish")});
   }
 
   private async decide(pcm:Int16Array){
     this.hooks.pause("Paused · Checking in");
-    const request=this.request=new AbortController();
+    this.pending++;
     try{
       const res=await fetch("/api/voice",{method:"POST",headers:{"x-ksp":"voice"},
-        body:wav(pcm,this.audio.sampleRate),signal:AbortSignal.any([request.signal,AbortSignal.timeout(15000)])});
+        body:wav(pcm,16000),signal:AbortSignal.any([this.life.signal,AbortSignal.timeout(15000)])});
       const data=await res.json();
       if(this.finished)return;
-      this.request=undefined;
+      this.pending--;
       if(!res.ok || typeof data.transcript!=="string")return this.end("unsure",data.error||"Speech unclear.");
       this.hooks.heard(data.transcript);
       console.info("Workout voice timing (ms)",data.timing);
@@ -136,11 +170,12 @@ export class Workout {
       if(local==="stop" || data.intent==="stop")return this.end("stop");
       if(local==="tired" || data.intent==="tired")return this.end("tired");
       if(local || !["excuse","other"].includes(data.intent))return this.end("unsure");
+      if(this.pending || this.talking)return;
       if(this.target)return this.end("finish");
-      this.play(data.intent==="excuse"?(this.excuses++%2?"later":"excuse"):"other",()=>{
-        this.paused=false;
-        this.hooks.pause("");
-      });
+      this.paused=false;
+      this.hooks.pause("");
+      if(data.intent==="excuse")this.play(this.excuses++%2?"later":"excuse");
+      else this.hooks.display("other",null);
     }catch{
       if(!this.finished)this.end("unsure","Voice connection lost. Set stopped.");
     }
@@ -149,10 +184,11 @@ export class Workout {
   private disconnect(){
     this.finished=true;
     this.paused=true;
-    this.request?.abort();
-    this.input?.disconnect();
-    this.mic?.disconnect();
-    this.mic?.port.close();
+    clearTimeout(this.speechTimer);
+    this.queue=[];
+    this.life.abort();
+    void this.mic?.destroy();
+    this.mic=undefined;
     this.interrupt();
   }
   private end(reason:Ending,error?:string){

@@ -4,13 +4,13 @@ Hindi / Hinglish squat coach with a hands-free workout at **/squats**. Voice pra
 
 ## Live workout
 
-Choose **Start workout**, grant camera and microphone access and wait for MIC ON. Stand sideways with your shoulder, hip, knee and ankle visible. Mummy counts each full rep in Hindi, teases shallow attempts with a seven-second cooldown and ends the set after 12 full squats. Only attempt movements within your comfortable range.
+Open [the workout](https://kal-se-pakka-sarvam.vercel.app/squats), choose **Start workout** and grant camera and microphone access. Take your time stepping back. Stand sideways with shoulder, hip, knee and ankle visible. Hold still for 1.5 seconds, then wait for MIC ON. Mummy counts full reps in Hindi and queues a randomly selected joke for each shallow attempt. All seven play in shuffled order. Interruptions and the end of a 12-rep set clear pending jokes. Only attempt movements within your comfortable range.
 
 Say “Mummy, mann nahi kar raha” to hear a roast. Try “Mummy, ghutne mein dard hai” during playback. “Bas ho gaya” ends the set too. After fatigue, pain, a stop request, an uncertain decision or a failed voice request, a new set requires an explicit start.
 
-The live mode keeps the microphone active during playback for interruptions. An audio worklet detects sustained sound locally and buffers a short lead-in. On detection the app interrupts playback, pauses counting and discards the current attempt. Speech clips go through the server to Sarvam for transcription and classification. Only a safe response can reopen counting. Silence does not time out the set.
+The microphone track is disabled during positioning. During the set, Silero VAD detects speech locally. Detected speech interrupts playback and pauses counting. Speech clips go through the server to Sarvam for transcription and classification. If two phrases arrive close together, the app waits for both decisions before resuming. Silence does not time out the set.
 
-This is sound detection, not an offline keyword recognizer. Noise or speaker echo can trigger false pauses and quiet speech can be missed. Use headphones in a quiet space. Stop exercising yourself and use the always-visible Stop control if needed. Closing or hiding the tab stops capture.
+Keyword recognition needs a network connection. Background voices or speaker echo can trigger false pauses and quiet speech can be missed. Use headphones in a quiet space. Stop exercising yourself and use the always-visible Stop control if needed. Closing or hiding the tab stops capture.
 
 ## Squat camera
 
@@ -51,7 +51,7 @@ The first three are implemented. 105B is planned only for summaries.
 
 ## Verification
 
-Run `node scripts/set.mjs http://localhost:3000` for simulated movement and real clip playback. For the live integration check, generate the speech fixtures below, save the linked Google pose fixture to .test-voice/pose.jpg and run `node scripts/workout.mjs http://localhost:3000`. This uses a simulated camera and microphone with live API calls. On Android, check a whole set without touching the screen, include a shallow attempt, and separately test interruption and stop commands.
+Run `node scripts/set.mjs http://localhost:3000` for simulated movement and real clip playback. For the live integration check, generate the speech fixtures below, save [Google’s standing fixture](https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg) to .test-voice/standing.jpg and run `node scripts/workout.mjs http://localhost:3000`. This uses a simulated camera and microphone with live API calls. On Android, check a whole set without touching the screen, include a shallow attempt, and separately test interruption and stop commands.
 
 Run `node --experimental-strip-types --test scripts/safety.test.mjs` on Node 22.15 for offline intent checks. Run `node --env-file=.env scripts/voice.mjs` to generate missing Bulbul clips or append `--refresh` to replace them. The checked-in audio is pre-generated so ordinary playback costs no TTS credits.
 

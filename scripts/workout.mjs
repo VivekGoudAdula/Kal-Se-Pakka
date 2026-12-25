@@ -6,8 +6,11 @@ const browser=await chromium.launch({channel:"chrome"});
 const fixture=async id=>(await readFile(".test-voice/"+id)).toString("base64");
 try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  page.setDefaultTimeout(35000);
+  page.setDefaultTimeout(90000);
   page.on("pageerror",e=>console.error(e.message));
+  page.on("requestfailed",req=>console.error(req.url(),req.failure()));
+  page.on("console",msg=>{if(msg.type()==="error")console.log(msg.text().slice(0,220))});
+  page.on("response",r=>{if(!r.ok())console.log(r.url(),r.status())});
   page.on("response",async r=>{if(r.url().endsWith("/api/voice"))console.log(await r.text().catch(()=>"cancelled"))});
   await page.goto((process.argv[2]||"http://127.0.0.1:3002")+"/squats");
   await page.evaluate(async image=>{
@@ -15,8 +18,12 @@ try{
     photo.src="data:image/jpeg;base64,"+image;
     await photo.decode();
     const canvas=document.createElement("canvas");
-    canvas.width=photo.width;canvas.height=photo.height;
-    setInterval(()=>canvas.getContext("2d").drawImage(photo,0,0),70);
+    canvas.height=640;canvas.width=640*photo.width/photo.height;
+    setInterval(()=>{
+      const paint=canvas.getContext("2d");
+      if(window.inFrame)paint.drawImage(photo,0,0,canvas.width,canvas.height);
+      else paint.fillRect(0,0,canvas.width,canvas.height);
+    },70);
     const ctx=new AudioContext();
     navigator.mediaDevices.getUserMedia=async()=>{
       await ctx.resume();
@@ -30,10 +37,15 @@ try{
       player.connect(window.input);
       player.start();
     };
-  },await fixture("pose.jpg"));
+  },await fixture("standing.jpg"));
   const begin=async()=>{
+    await page.evaluate(()=>{window.inFrame=false});
     await page.getByText("Start workout",{exact:false}).click();
-    await page.getByText(/MIC ON/).waitFor();
+    await page.getByText(/GET IN FRAME/).or(page.locator("main [role=alert]")).waitFor().catch(async()=>{throw Error(await page.locator("main").innerText())});
+    if(await page.locator("main [role=alert]").count())throw Error(await page.locator("main").innerText());
+    assert(await page.evaluate(()=>!window.stream.getAudioTracks()[0].enabled));
+    await page.evaluate(()=>{window.inFrame=true});
+    await page.getByText(/MIC ON/).waitFor().catch(async()=>{throw Error(await page.locator("main").innerText())});
   };
   const speak=async id=>{
     await page.evaluate(audio=>window.feed(audio),await fixture(id+".mp3"));
@@ -49,7 +61,7 @@ try{
   await page.waitForFunction(()=>document.querySelector(".score div:last-child strong").innerText.includes("°"));
   await page.screenshot({path:".next/live-workout.png"});
   await speak("excuse");
-  await page.locator('[data-pose="tease"]').waitFor();
+  await page.locator('[data-pose="tease"]').waitFor().catch(async()=>{throw Error(await page.locator("main").innerText())});
   await speak("pain");
   await stopped("Set stopped");
   await page.getByText(/Arey beta/).waitFor();

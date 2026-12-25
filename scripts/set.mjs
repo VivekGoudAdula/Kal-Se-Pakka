@@ -18,7 +18,11 @@ try{
       .replace('import lines from "./lines.json";',"const lines="+await readFile("lib/lines.json","utf8")+";")).toString("base64");
   }
   const events=await page.evaluate(async modules=>{
-    const {Workout}=await import(modules.workout);
+    const {Workout,nextRoast}=await import(modules.workout);
+    const picks=Array.from({length:70},()=>nextRoast());
+    for(let i=0;i<70;i+=7){
+      if(new Set(picks.slice(i,i+7)).size!==7 || picks[i]===picks[i-1])throw Error("Roast deck repeated");
+    }
     const {Counter}=await import(modules.squats);
     const events=[];
     const workout=new Workout({
@@ -41,17 +45,18 @@ try{
     const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     try{
       await workout.prepare();
-      workout.start(input.stream);
-      await delay(3600);
+      workout.start();
       hold(175,12);
       for(const a of [125,125,...Array(12).fill(90)]){
         hold(135,4);hold(a,6);hold(140,3);hold(175,6);
-        await delay(1050);
+        await delay(a===125?500:c.full===1?14500:1050);
       }
       await delay(1200);
       return {events,full:c.full,half:c.half};
     } finally {workout.close();await ctx.close()}
   },modules);
   console.log(events);
-  assert.deepEqual(events,{full:12,half:2,events:["ready","half",...Array.from({length:12},(_,i)=>"rep"+(i+1)),"end:finish","finish"]});
+  const jokes=events.events.slice(1,3);
+  assert(jokes.every(k=>k.startsWith("roast")) && jokes[0]!==jokes[1]);
+  assert.deepEqual(events,{full:12,half:2,events:["ready",...jokes,...Array.from({length:12},(_,i)=>"rep"+(i+1)),"end:finish","finish"]});
 }finally{await browser.close()}

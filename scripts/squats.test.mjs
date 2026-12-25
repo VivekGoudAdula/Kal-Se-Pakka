@@ -1,6 +1,17 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {Counter,measure} from "../lib/squats.ts";
+import {Counter,measure,Setup} from "../lib/squats.ts";
+
+test("setup waits for a steady standing pose after walking back",()=>{
+  const setup=new Setup();
+  const pts=[];
+  for(let i=0;i<30;i++){
+    pts[23]={x:.4,y:.4+i*.012};
+    assert.equal(setup.ready(pose(170),pts,i*100),false);
+  }
+  assert.equal(setup.ready(null,[],3000),false);
+  for(let i=0;i<=15;i++)assert.equal(setup.ready(pose(170),pts,3100+i*100),i===15);
+});
 
 function pose(degrees,side=0,w=640,h=960){
   const pts=[];
