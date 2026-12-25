@@ -92,4 +92,14 @@
   .live.speaking .coach canvas{transform:translate(-50%,-50%) scale(1.18)}
 }
 @media(prefers-reduced-motion:reduce){.live .coach canvas{transition:none}}
+.live .race{position:absolute;top:calc(var(--edge) + clamp(63px,18cqw,86px));left:var(--edge);width:calc(100% - var(--edge) * 2);min-height:40px;margin:0;padding:6px 10px;background:#21151cef;box-shadow:none;border:1px solid #ffffff60;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:clamp(11px,3.2cqw,16px);border-radius:14px}
+.race b{font-size:clamp(12px,3.8cqw,19px)}
+.race span{color:#ffcc92}
+.race span:last-child{text-decoration:underline}
+.live .race.passed{background:#06524af2}
+.live .race[aria-pressed=false]{width:auto;opacity:.9;min-height:34px}
+@container(max-width:310px){
+  .live .race{top:calc(var(--edge) + 47px);padding:3px 5px;min-height:32px;flex-wrap:wrap}
+  .race span:last-child{display:none}
+}
 

@@ -1,0 +1,91 @@
+import {useState} from "react";
+import {challengeText,type ReportData} from "../../lib/habit";
+
+async function picture(data:ReportData,challenge:boolean){
+  await document.fonts.ready;
+  const canvas=document.createElement("canvas");
+  canvas.width=1080;canvas.height=1350;
+  const c=canvas.getContext("2d")!;
+  function block(x:number,y:number,w:number,h:number,r:number,color:string){
+    c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();
+  }
+  const ink="#281e1a",teal="#075b50",paper="#fff8e9";
+  function text(value:string,x:number,y:number,size:number,color=ink,title=false,max=880){
+    c.fillStyle=color;c.font=title?"600 "+size+"px Fredoka":'800 '+size+'px "DM Sans"';
+    c.fillText(value,x,y,max);
+  }
+  function wrap(value:string,y:number){
+    c.font='800 36px "DM Sans"';
+    let line="";
+    for(const word of value.split(/\s+/)){
+      if(line&&c.measureText(line+" "+word).width>860){
+        text(line,100,y,36);line="";y+=47;
+      }
+      line+=(line?" ":"")+word;
+    }
+    text(line,100,y,36);
+  }
+  block(0,0,1080,1350,0,"#ff682f");
+  block(46,56,996,1256,54,ink);block(38,38,996,1256,54,paper);
+  text("Kal Se Pakka.",96,147,74,ink,true);
+  text("MUMMY CERTIFIED   /   SQUAT REPORT",100,220,32,teal);
+  const portrait=new Image();
+  portrait.src="/mummy-atlas.png";
+  try{
+    await portrait.decode();
+    block(794,62,176,176,88,"#ff682f");
+    c.save();c.beginPath();c.arc(882,150,80,0,Math.PI*2);c.clip();
+    c.drawImage(portrait,0,0,627,627,802,70,160,160);
+    c.restore();
+  }catch{/* The text card still works without the portrait. */}
+  block(92,260,886,260,40,teal);
+  text(String(data.full),132,444,174,paper,true,356);
+  text("full squats",541,409,74,paper,true,396);
+  [data.half,data.excuses,data.days,data.best].forEach((value,i)=>{
+    const x=100+i*222;
+    text(String(value),x,626,70,ink,true,189);
+    text(["HALF REPS","EXCUSES","STREAK (DAYS)","BEST SET"][i],x,672,24,teal,false,195);
+  });
+  if(challenge)text("Fictional rivals · "+challengeText(data.full),100,746,30);
+  text("MUMMY’S REMARKS",100,821,27,teal);
+  wrap(data.note,879);
+  if(data.nudge){text("TOMORROW",100,1060,27,teal);wrap(data.nudge,1115)}
+  return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(),"image/png"));
+}
+
+export default function Report({data,compare}:{data:ReportData;compare:boolean}){
+  const [error,warn]=useState(false);
+  const challenge=data.challenge&&compare;
+  async function exportCard(share:boolean){
+    warn(false);
+    try{
+      const blob=await picture(data,challenge);
+      const file=new File([blob],"Kal-Se-Pakka.png",{type:"image/png"});
+      if(share&&navigator.canShare?.({files:[file]})){
+        await navigator.share({files:[file]});
+        return;
+      }
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    }catch(e){if(!(e instanceof DOMException&&e.name==="AbortError"))warn(true)}
+  }
+  return <section className="report" aria-label="Mummy certified report card">
+    <div className="seal">MUMMY CERTIFIED <span>★</span> REPORT CARD</div>
+    <div className="memory"><b>{data.days} day streak</b><span>Best {data.best}</span><span>Excuses {data.excuses}</span></div>
+    {challenge&&<p className="victory">{challengeText(data.full)}</p>}
+    <div aria-live="polite">
+      {data.source==="pending"?<p>Mummy is writing your report…</p>:<>
+        <p lang="hi-Latn">{data.note}</p>
+        {data.nudge&&<p><strong>Tomorrow</strong> · {data.nudge}</p>}
+        {data.source==="offline"&&<small>105B unavailable · Showing a saved coaching line</small>}
+        {data.source==="105B"&&<small>Written with Sarvam 105B</small>}
+      </>}
+    </div>
+    {data.source!=="pending"&&<div className="exports">
+      <button onClick={()=>exportCard(false)}>Save PNG ↓</button>
+      {typeof navigator.share==="function"&&<button onClick={()=>exportCard(true)}>Share card ↗</button>}
+    </div>}
+    {error&&<p role="alert">Couldn’t export the card. Please try Save PNG again.</p>}
+  </section>
+}

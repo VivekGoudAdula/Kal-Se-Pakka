@@ -54,6 +54,19 @@ export class Workout {
   private queue:Line[]=[];
   private life=new AbortController();
   private excuses=0;
+  private challenge=false;
+  private speaking?:Line;
+  get excuseCount(){return this.excuses}
+  comparisons(enabled:boolean){
+    this.challenge=enabled;
+    if(enabled)return;
+    this.queue=this.queue.filter(key=>key!=="verma");
+    if(this.speaking==="verma" && this.source){
+      this.interrupt();
+      this.hooks.display("other",null);
+      this.drain();
+    }
+  }
   private finished=false;
   private target=false;
   paused=true;
@@ -125,6 +138,7 @@ export class Workout {
   }
   private play(key:Line,after?:()=>void){
     this.interrupt();
+    this.speaking=key;
     const source=this.source=this.audio.createBufferSource();
     const buffer=this.clips.get(key)!;
     source.buffer=buffer;
@@ -149,6 +163,7 @@ export class Workout {
       this.target=full===12;
       if(this.target){this.paused=true;this.queue=[]}
       this.queue.push(("rep"+full) as Line);
+      if(this.challenge && full===9)this.queue.push("verma");
     }
     this.drain();
   }
@@ -200,7 +215,7 @@ export class Workout {
     if(this.finished)return;
     this.disconnect();
     this.hooks.end(reason,error);
-    if(this.audio.state==="running")this.play(reason,()=>this.close());
+    if(this.audio.state==="running")this.play(reason==="finish"&&this.challenge?"champ":reason,()=>this.close());
     else {this.hooks.display(reason,null);this.close()}
   }
   close(){

@@ -1,6 +1,7 @@
 "use client";
 
 import Home from "./Home";
+import {emptyHistory,historyKey,readHistory,record,rival,rivalKey,type ReportData} from "../../lib/habit";
 import {cleanName,greeting,welcomeBuffer,savedWelcome,forgetWelcome} from "../../lib/welcome";
 import {useEffect,useRef,useState} from "react";
 import type {PoseLandmarker} from "@mediapipe/tasks-vision";
@@ -29,22 +30,39 @@ export default function Squats(){
   const [personal,personalize]=useState("");
   const [progress,advance]=useState(0);
   const [notice,notify]=useState("");
+  const [habit,save]=useState(emptyHistory);
+  const [storageError,storageFailed]=useState(false);
+  const [report,card]=useState<ReportData|null>(null);
+  const [compare,enable]=useState(true);
+  const comparing=useRef(true);
+  const current=useRef<Workout|null>(null);
+  const summary=useRef<AbortController|null>(null);
+  const opponent=rival(stats.full);
+  function toggle(value:boolean){
+    comparing.current=value;enable(value);
+    current.current?.comparisons(value);
+    try{localStorage.setItem(rivalKey,value?"on":"off")}catch{storageFailed(true)}
+  }
   const caption=line==="ready"&&personal?greeting(personal):lines[line];
   const active=state==="loading"||state==="tracking";
   function stop(){
+    if(!active){cancel.current();animate(null);return}
     cancel.current();
     animate(null);say("stop");status("");finish("Set stopped");
     set("stopped");
   }
   useEffect(()=>{
     rename(savedWelcome()?.name||"");
+    save(readHistory());
+    try{comparing.current=localStorage.getItem(rivalKey)!=="off";enable(comparing.current)}catch{storageFailed(true)}
     function hide(){if(document.hidden && player.current?.closest(".live"))stop()}
     document.addEventListener("visibilitychange",hide);
-    return ()=>{document.removeEventListener("visibilitychange",hide);cancel.current()};
+    return ()=>{document.removeEventListener("visibilitychange",hide);cancel.current();summary.current?.abort()};
   },[]);
 
   async function begin(coached:boolean){
     cancel.current();
+    current.current=null;summary.current?.abort();card(null);
     const nickname=coached?cleanName(name):"";
     personalize("");advance(0);notify("");
     const video=player.current!,canvas=overlay.current!;
@@ -54,7 +72,8 @@ export default function Squats(){
     const counter=new Counter(),setup=new Setup();
     let waiting=coached;
     let coach:Workout|undefined;
-    const release=()=>{
+    const release=(complete=false,safe=true)=>{
+      if(ended)return;
       ended=true;
       position(false);
       cancelAnimationFrame(frame);
@@ -63,13 +82,37 @@ export default function Squats(){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       model?.close();model=undefined;
       void lock?.release();
+      current.current=null;
+      const {full,half}=counter;
+      if(!full)return;
+      const prior=storageError?habit:readHistory();
+      const updated=record(prior,full);
+      save(updated);
+      try{localStorage.setItem(historyKey,JSON.stringify(updated))}catch{storageFailed(true)}
+      const excuses=coach?.excuseCount??0;
+      const result:ReportData={full,half,excuses,days:updated.days,best:updated.best,
+        challenge:complete&&comparing.current,
+        note:complete?"Baarah ho gaye! Shabaash, training kisne di hai?":"Aaj ka effort yaad rahega, beta.",
+        nudge:complete?"Kal mann kare toh phir milte hain!":"",
+        source:complete?"pending":"local"};
+      if(safe)card(result);
+      if(!complete)return;
+      const controller=summary.current=new AbortController();
+      void fetch("/api/summary",{method:"POST",headers:{"x-ksp":"summary","Content-Type":"application/json"},
+        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(16000)]),
+        body:JSON.stringify({full,half,excuses,days:updated.days,previous:prior.last})
+      }).then(async response=>{
+        if(!response.ok)throw Error();
+        const {note,nudge}=await response.json();
+        if(!controller.signal.aborted)card({...result,note,nudge,source:"105B"});
+      }).catch(()=>{if(!controller.signal.aborted)card({...result,source:"offline"})});
     };
     cancel.current=()=>{coach?.close();release()};
     guide(coached);position(coached);say("hello");animate(null);status("");transcript("");finish("");
     set("loading");warn("");show(initial);
     function fail(message:string){
       if(ended)return;
-      coach?.close();release();animate(null);status("");say("unsure");warn(message);set("stopped");
+      coach?.close();release(false,false);animate(null);status("");say("unsure");warn(message);set("stopped");
     }
     if(!navigator.mediaDevices?.getUserMedia)return fail("Camera needs HTTPS or localhost. Try Chrome.");
     try{
@@ -84,11 +127,13 @@ export default function Squats(){
             if(message){animate(null);transcript("")}
           },
           end:(reason,message)=>{
-            release();
+            release(reason==="finish",reason==="finish"||reason==="stop");
             status("");warn(message??"");set("stopped");
             finish(reason==="finish"?"12 squats complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
           }
         });
+        current.current=coach;
+        coach.comparisons(comparing.current);
         try{
           const custom=await coach.prepare(nickname?(audio,signal)=>welcomeBuffer(audio,nickname,signal):undefined);
           if(custom)personalize(nickname);
@@ -183,14 +228,20 @@ export default function Squats(){
   const live=active||!!speech;
   return <main className={live?"squats live"+(speech?" speaking":""):"lobby"}>
     {!live && <Home name={name} edit={value=>{rename(value);if(!value)forgetWelcome()}} begin={begin}
+      habit={habit} compare={compare} toggle={toggle} report={report} storageError={storageError}
+      cautious={["pain","unsure","tired"].includes(line)}
       error={error} result={state==="stopped"?{title:ending||"Camera off",...stats,heard,remark:guided?caption[0]:""}:null}/>}
     {live && <>
-    <header><b>Kal Se Pakka<span>.</span></b><button className="stop" onClick={stop}>■ Stop</button></header>
+    <header><b>Kal Se Pakka<span>.</span></b><button className="stop" onClick={stop}>{active?"■ Stop":"Skip audio"}</button></header>
     <div className="score">
       <div><small>FULL SQUATS</small><strong>{stats.full}{guided&&<span> / 12</span>}</strong></div>
       <div><small>HALF SQUATS</small><strong>{stats.half}</strong></div>
       <div><small>KNEE ANGLE</small><strong>{active&&stats.angle?stats.angle+"°":"—"}</strong></div>
     </div>
+    {guided&&state==="tracking"&&!positioning&&!pause&&<button className={"race"+(stats.full>=9?" passed":"")} onClick={()=>toggle(!compare)}
+      aria-pressed={compare} aria-label="Fictional rivals">
+      {compare?<><span>Fictional · You {stats.full}</span><b>{opponent.name} {opponent.score}</b><span>Hide</span></>:"Show fictional rivals"}
+    </button>}
     {guided && <div className="coach">
       <Mummy speech={speech} pose={pause?"listen":["pain","unsure","tired","stop"].includes(line)?"care":
         line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>

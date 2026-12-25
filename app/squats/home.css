@@ -45,6 +45,22 @@ body:has(.lobby){background:radial-gradient(ellipse at 85% 55%,#ffe3b7,transpare
 .lobby ol{padding-left:20px}
 .lobby li{padding:5px;line-height:1.4}
 .lobby li::marker{font-weight:800;color:#b44016}
+.lobby .rivals{display:flex;align-items:center;gap:9px;font-size:14px;min-height:42px;margin:5px 0 -10px}
+.rivals span{width:36px;border-radius:16px;background:#785c50;padding:3px}
+.rivals span:after{content:"";display:block;width:16px;height:16px;border-radius:50%;background:white}
+.rivals[aria-checked=true] span{background:var(--teal)}
+.rivals[aria-checked=true] span:after{margin-left:auto}
+.memory{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:15px 0 0;padding:12px;background:#dff4e9;border-radius:14px;font-size:14px;font-weight:800}
+.memory b,.memory span{color:var(--teal);font-size:clamp(12px,3.6vw,16px)}
+.report{display:block;text-align:left;margin-top:18px;border:2px solid;border-radius:22px;box-shadow:0 4px;background:#fffdf6;padding:16px;overflow-wrap:anywhere}
+.seal{font:800 12px "DM Sans";letter-spacing:1px;color:var(--teal);text-align:center}
+.seal span{color:#dc4c14}
+.report p{margin:10px 0;line-height:1.4}
+.report .victory{border-bottom:2px dashed #ecd5b6;padding-bottom:10px;font-size:13px;font-weight:800;color:#984020}
+.report small{letter-spacing:0;color:#70554a}
+.exports{display:flex;gap:10px;margin-top:12px}
+.exports button{background:var(--teal);color:white;flex:1;padding:12px;font-size:14px}
+.lobby:has(.report) .intro h1{font-size:clamp(40px,5.3vw,68px)}
 .frameGuide{position:absolute;inset:14% 14% 19%;color:#ffdb78;pointer-events:none;filter:drop-shadow(0 1px 3px #121212)}
 .frameGuide.aligned{color:#84ffc0}
 .frameGuide i{position:absolute;width:15%;height:9%;border:4px solid;border-width:4px 0 0 4px;border-radius:15px 0 0}

@@ -19,10 +19,19 @@ A Hindi and Hinglish coach for the days when getting started is the hardest part
 
 Headphones help avoid speaker echo. Keep to a comfortable range. Stop moving if something feels wrong. If speech is missed, tap **Stop**. This is a motion estimate, not medical advice.
 
+## The twelve-rep challenge
+
+Turn **Fictional rivals** on for a guided set. Sharma ji ka beta starts three reps ahead and stops at eight. Rep nine triggers Mummy’s introduction to Verma ji ki beti. Rep twelve matches her target. Tap the scoreboard to turn comparisons off. Speech hides the scoreboard while the app checks what you said.
+
+One full squat earns a day on your local calendar. More sets on the same day can raise your best without extending the streak. The browser stores the last qualifying set count, best, day, streak and rival preference. Clearing site data resets them. These are device-level records, shared by anyone using the same browser profile.
+
+Complete a guided set to get Mummy’s report and an optional nudge for tomorrow. **Save PNG** exports counts and remarks without your name, camera image or transcript. Compatible devices also offer a share sheet. Pain, fatigue and uncertain speech skip the report and comparisons. If the summary service fails, completed sets still have a downloadable card with a clearly labelled fallback.
+
 ## Where Sarvam powers the workout
 
 | Product | What you can verify | Implementation |
 | --- | --- | --- |
+| **Sarvam 105B** · `sarvam-105b` | Writes a short Hinglish remark and tomorrow’s nudge after twelve guided squats. Only counts for full reps, half reps, excuses, streak and previous set go to the model. | [Server route](app/api/summary/route.ts) · [Report card](app/squats/Report.tsx) · [Streak and rivals](lib/habit.ts) |
 | **Bulbul** · `bulbul:v4-flash` | On a new name, **Hear Mummy** or **Start workout** requests a personalized Hindi greeting. The animated portrait follows the returned audio. | [Runtime TTS route](app/api/welcome/route.ts) · [Browser cache and playback buffer](lib/welcome.ts) · [Preview](app/squats/Home.tsx) |
 | **Saaras** · `saaras:v4` | Transcribes Hindi and mixed English from the user's microphone in codemix mode. | [Speech endpoint](app/api/voice/route.ts) · [Live audio capture](lib/workout.ts) |
 | **Sarvam Prism** · `sarvam-prism` | Distinguishes harmless excuses, fatigue, explicit stops, pain, ordinary speech and uncertainty. Clear warning or stop keywords bypass classification. | [Decision request](app/api/voice/route.ts) · [Intent rules](lib/intent.ts) |
@@ -59,9 +68,10 @@ Open [localhost:3000](http://localhost:3000). For production use `npm run build`
 Use a local production server and installed Chrome. Tests below assume port 3000. The first two checks require no Sarvam calls.
 
 ```sh
-node --experimental-strip-types --test scripts/safety.test.mjs scripts/squats.test.mjs
+node --experimental-strip-types --test scripts/safety.test.mjs scripts/squats.test.mjs scripts/habit.test.mjs
 node scripts/set.mjs http://localhost:3000
 node scripts/welcome.mjs http://localhost:3000
+node scripts/habit-browser.mjs http://localhost:3000
 ```
 
 The welcome check uses a real Bulbul call and checks playback, cache reuse after reload, deletion, validation and service failure. To run simulated voice and camera checks with real API calls, generate test speech with `node --env-file=.env scripts/voice.mjs --fixtures`. Save Google's [standing image](https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg) as `.test-voice/standing.jpg` and its [pose image](https://storage.googleapis.com/mediapipe-assets/pose.jpg) as `.test-voice/pose.jpg`.
@@ -71,5 +81,7 @@ node scripts/workout.mjs http://localhost:3000
 node scripts/camera.mjs http://localhost:3000
 node scripts/browser.mjs http://localhost:3000
 ```
+
+The habit browser check supplies synthetic landmarks in Chrome and simulates a summary outage. Append `--live-summary` to use one real 105B call. With the speech fixtures installed, use `--pain` instead to interrupt the ninth rep with recorded speech and a local pain classification.
 
 Run `node --env-file=.env scripts/voice.mjs` to generate missing fixed lines. Add `--refresh` to regenerate the full library using credits. Check real devices separately for echo, lighting, camera framing, rep accuracy and spoken interruptions.

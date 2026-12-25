@@ -3,13 +3,17 @@ import {useEffect,useRef,useState} from "react";
 import Mummy,{type Speech} from "../Mummy";
 import {cleanName,greeting,welcomeBuffer} from "../../lib/welcome";
 import "./home.css";
+import {remember,streak,type HistoryData,type ReportData} from "../../lib/habit";
+import Report from "./Report";
 
 type Props={
+  habit:HistoryData; compare:boolean; toggle:(value:boolean)=>void;
+  report:ReportData|null; cautious:boolean; storageError:boolean;
   name:string; edit:(name:string)=>void; begin:(guided:boolean)=>void; error:string;
   result:null|{title:string;full:number;half:number;heard:string;remark:string}
 };
 
-export default function Home({name,edit,begin,error,result}:Props){
+export default function Home({name,edit,begin,error,result,habit,compare,toggle,report,cautious,storageError}:Props){
   const [speech,animate]=useState<Speech|null>(null);
   const [loading,load]=useState(false);
   const [message,warn]=useState("");
@@ -58,7 +62,7 @@ export default function Home({name,edit,begin,error,result}:Props){
     <div className="homeGrid">
       <div className="poster">
         <div className="portrait"><Mummy speech={speech} pose={speech?"greet":rest?"care":"idle"}/></div>
-        <div className="quote" lang="hi-Latn">{preview?greeting(preview)[0]:result?.remark||"Kal se pakka? Beta, kal aa gaya. Utho!"}</div>
+        <div className="quote" lang="hi-Latn">{preview?greeting(preview)[0]:result?.remark||remember(habit)||"Kal se pakka? Beta, kal aa gaya. Utho!"}</div>
         <svg className="spark" viewBox="0 0 82 88" fill="#ff642b" aria-hidden="true"><path d="M31 0Q32 31 62 37Q33 40 31 76Q28 42 0 37Q28 33 31 0Z"/><path d="M66 49Q67 66 82 69Q67 71 66 88Q64 71 50 69Q64 66 66 49Z"/></svg>
       </div>
       <div className="intro">
@@ -69,6 +73,9 @@ export default function Home({name,edit,begin,error,result}:Props){
         <><h1>Squats with<br/><em>Mummy.</em></h1>
           <p className="lead">She counts your reps, roasts your half squats and listens when you need a break.</p></>}
         {error&&<p role="alert">{error}</p>}
+        {storageError&&<p role="alert">Browser storage unavailable. Your progress may disappear on reload.</p>}
+        {report?<Report data={report} compare={compare}/>:!cautious&&habit.best>0&&
+          <div className="memory"><b>{streak(habit)} day streak</b><span>Best {habit.best}</span><span>Last set {habit.last}</span></div>}
         <form onSubmit={e=>{e.preventDefault();if(!invalid){stop();begin(true)}}}>
           <label htmlFor="nickname">What should Mummy call you? <span>Optional</span></label>
           <div className="nameBox">
@@ -81,6 +88,9 @@ export default function Home({name,edit,begin,error,result}:Props){
           </div>
           {(invalid||message)&&<p role="alert">{invalid?"Use a short name with letters only.":message}</p>}
           <div className="privacy">Your name goes to Sarvam for the greeting. Clear it to forget it on this device.</div>
+          {!cautious&&<button className="rivals" type="button" role="switch" aria-checked={compare} onClick={()=>toggle(!compare)}>
+            <span aria-hidden="true"/> Fictional rivals {compare?"on":"off"}
+          </button>}
           <button className="go" disabled={invalid}>Start workout <span>→</span></button>
         </form>
         <nav><button onClick={()=>{stop();begin(false)}}>Start camera only</button><i/><Link href="/voice">Voice practice</Link></nav>
@@ -97,6 +107,8 @@ export default function Home({name,edit,begin,error,result}:Props){
         <li><strong>Say “bas ho gaya” to end.</strong> Speech can be missed. Stop moving and tap Stop if you need to. A pain report ends the set.</li>
       </ol>
       <p>Try Hear Mummy first for a Bulbul greeting without camera or mic access.</p>
+      <p>Fictional rivals are optional. Pass Sharma ji’s son at nine, then match Verma ji’s daughter at twelve. Tap the scoreboard to hide it.</p>
+      <p>One full squat keeps your streak for the day. This browser remembers your streak, best and last set. Completed guided sets send only counts to Sarvam for your report.</p>
     </dialog>
   </>;
 }
