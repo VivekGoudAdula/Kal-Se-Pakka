@@ -33,10 +33,12 @@ export default function Mummy({pose,speech}:{pose:Pose; speech:Speech|null}) {
     const patch=document.createElement("canvas");
     patch.width=200;patch.height=154;
     const mouth=patch.getContext("2d")!;
-    image.src="/mummy-atlas.png";
-    gestures.src="/mummy-gestures.png";
-    Promise.all([image.decode(),gestures.decode()]).then(()=>{
+    // Paint the coach independently of the optional blink and gesture sprites.
+    let gesturesReady=false;
+    gestures.onload=()=>{gesturesReady=true};
+    image.onload=()=>{
       if(cancelled)return;
+      face.drawImage(image,0,row,627,627,0,0,627,627);
       mouth.drawImage(image,627+240,row+lip-48,200,154,0,0,200,154);
       mouth.globalCompositeOperation="destination-in";
       const feather=mouth.createRadialGradient(100,74,65,100,74,94);
@@ -45,7 +47,10 @@ export default function Mummy({pose,speech}:{pose:Pose; speech:Speech|null}) {
       mouth.fillStyle=feather;
       mouth.fillRect(0,0,200,154);
       draw(performance.now());
-    }).catch(()=>{if(!cancelled && image.naturalWidth)face.drawImage(image,0,row,627,627,0,0,627,627)});
+    };
+    image.onerror=()=>{image.onerror=null;if(!cancelled)image.src="/mummy-atlas.png"};
+    image.src="/mummy-atlas.webp";
+    gestures.src="/mummy-gestures.webp";
     function draw(now:number){
       if(cancelled)return;
       if(!reduced || speech) frame=requestAnimationFrame(draw);
@@ -59,11 +64,12 @@ export default function Mummy({pose,speech}:{pose:Pose; speech:Speech|null}) {
         care?beat(.72,.35):tease?beat(.8,.18):0;
       const tilt=listen?-.045*beat(1.8,1.6):tease?.05*Math.sin(t*5.4)*beat(1.05,.9):
         care?.028*beat(1.4,1.1):.022*Math.sin(t*2);
-      portrait.drawImage(listen||tease?gestures:image,listen||tease?627:0,listen?627:row,627,627,0,0,627,627);
+      const gesture=gesturesReady&&(listen||tease);
+      portrait.drawImage(gesture?gestures:image,gesture?627:0,gesture&&listen?627:row,627,627,0,0,627,627);
       // Cross-fade only the eyelids; leave the gesture and brows intact.
       if(t>blinkAt+.22)blinkAt=t+2.2+Math.random()*3;
       const blink=beat(blinkAt,.075);
-      if(blink>.01){
+      if(gesturesReady&&blink>.01){
         portrait.globalAlpha=Math.min(1,blink*1.5);
         for(const x of [219,341]){
           const y=care?220:218;

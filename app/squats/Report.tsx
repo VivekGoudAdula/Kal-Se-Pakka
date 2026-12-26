@@ -36,7 +36,7 @@ async function picture(data:ReportData,challenge:boolean){
   text("Kal Se Pakka.",96,147,74,ink,true);
   text(mom(data.lang).toUpperCase()+" CERTIFIED   /   SQUAT REPORT",100,220,32,teal,false,675);
   const portrait=new Image();
-  portrait.src="/mummy-atlas.png";
+  portrait.src="/mummy-atlas.webp";
   try{
     await portrait.decode();
     block(794,62,176,176,88,"#ff682f");

@@ -32,7 +32,7 @@ body:has(.lobby){background:radial-gradient(ellipse at 85% 55%,#ffe3b7,transpare
 .lobby nav :is(button,a){color:var(--teal);font:800 14px "DM Sans";text-decoration:underline;text-underline-offset:4px}
 .poster{position:relative;grid-column:2;grid-row:1;padding:6% 5% 14%;isolation:isolate}
 .portrait{position:relative;transform:rotate(4deg);border-radius:52% 52% 10% 10%;padding:9px;background:#ffbe40;border:3px solid;box-shadow:7px 9px var(--ink)}
-.portrait canvas{display:block;width:100%;aspect-ratio:1;margin:0;box-shadow:none;border:2px solid var(--ink);border-radius:inherit;background:#ffc477 url(/mummy-atlas.png) top left/200% auto}
+.portrait canvas{display:block;width:100%;aspect-ratio:1;margin:0;box-shadow:none;border:2px solid var(--ink);border-radius:inherit;background:#ffc477 url(/mummy-atlas.webp) top left/200% auto}
 .poster:before{content:"";position:absolute;inset:1% 0 10%;border-radius:50%;background:repeating-conic-gradient(#f8a242 0deg 2deg,transparent 2deg 7deg);mask-image:radial-gradient(closest-side,black 80%,transparent 100%);z-index:-1}
 .quote{position:absolute;bottom:5%;left:0;width:89%;background:#fffef6;border:2.5px solid var(--ink);border-radius:28px;font:600 clamp(21px,2.1vw,31px)/1.13 Fredoka;letter-spacing:-.02em;padding:5% 7%;box-shadow:0 6px var(--ink);transform:rotate(-5deg);overflow-wrap:anywhere}
 .quote:before{content:"";position:absolute;width:24px;height:24px;right:26%;top:-14px;background:inherit;border:solid var(--ink);border-width:2px 2px 0 0;transform:skewX(-20deg) rotate(-45deg)}
