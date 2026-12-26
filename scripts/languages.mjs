@@ -39,7 +39,8 @@ try{
    await page.getByText("Voice practice",{exact:true}).click();
    await page.locator(".bubble").filter({hasText:lines.hello[0]}).waitFor();
    await page.getByRole("link",{name:/Live workout/}).click();
-   await page.locator('.languages [aria-pressed=true]').filter({hasText:name}).waitFor();
+   await page.waitForURL("**/squats");
+   await page.locator('.lobby .languages [aria-pressed=true]').filter({hasText:name}).waitFor();
    console.log(name,"ready");
  }
  assert.deepEqual(calls,live?["te","en","hi"]:[]);

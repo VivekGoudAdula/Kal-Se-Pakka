@@ -35,6 +35,9 @@ try {
   console.log("Conversation started");
   for(const id of ["excuse","pain","tired","stop",...(lang==="te"?["mixed"]:[])]){
     await ready();
+    // Wait for the microphone track before playing the recorded test phrase.
+    await page.waitForFunction(()=>window.input.stream.getAudioTracks()[0]?.enabled);
+    await page.waitForTimeout(350);
     await page.evaluate(data=>window.feed(data),(await readFile(".test-voice/"+(lang==="hi"?"":lang+"/")+id+".mp3")).toString("base64"));
     await page.locator("output").filter({hasText:new RegExp("^"+(id==="mixed"?"pain":id)+" ")}).waitFor({timeout:20000});
     console.log(await page.locator("output").innerText());
