@@ -30,6 +30,10 @@ const texts = fixtures ? lang==="te"?{
   pain:'मम्मी, मेरे घुटने में दर्द हो रहा है।',
   stop:'मम्मी, बस हो गया।'
 } : extra??Object.fromEntries(Object.entries(lines).map(([id,line])=>[id,line[1]]));
+if(!fixtures){
+  const jokes=JSON.parse(await readFile('lib/roasts.json','utf8'))[lang];
+  jokes.forEach((text,i)=>texts['move'+i]=text);
+}
 for (const [id,text] of Object.entries(texts)) {
   const path = directory+'/'+id+'.mp3';
   if (!process.argv.includes('--refresh') && (await stat(path).catch(()=>null))?.size) continue;

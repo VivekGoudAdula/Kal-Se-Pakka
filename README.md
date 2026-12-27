@@ -6,7 +6,7 @@ Choose squats, push-ups, arm curls, knee lifts, lateral raises or overhead reach
 
 [Start a workout](https://kal-se-pakka-sarvam.vercel.app/) · [Try voice only](https://kal-se-pakka-sarvam.vercel.app/voice) · Sarvam Year-End Hackathon · Hit the Gym
 
-Choose a move before starting and follow its camera instructions. For knee lifts, each lifted knee counts separately. For curls, the camera tracks the visible arm. The streak and best set cover all exercises. Only squats use spoken partial-rep roasts. The other five trackers have synthetic landmark tests and still need real-device calibration.
+Choose a move before starting and follow its camera instructions. For knee lifts, each lifted knee counts separately. For curls, the camera tracks the visible arm. The streak and best set cover all exercises. Each exercise has its own shuffled partial-rep jokes in all eleven coach languages. The other five trackers have synthetic landmark tests and still need real-device calibration.
 
 ![Kal Se Pakka workout setup with Mummy](docs/home.jpg)
 

@@ -8,7 +8,8 @@ import {useEffect,useRef,useState} from "react";
 import type {PoseLandmarker} from "@mediapipe/tasks-vision";
 import {Counter,measure,Setup} from "../../lib/squats";
 import Mummy,{type Speech} from "../Mummy";
-import {Workout,type Line} from "../../lib/workout";
+import jokes from "../../lib/roasts.json";
+import {Workout,roastIndex,type Line} from "../../lib/workout";
 import {useCoach} from "../Language";
 import {mom,rivalName,extra,captionLang} from "../../lib/language";
 import "./camera.css";
@@ -48,7 +49,8 @@ export default function Squats(){
     current.current?.comparisons(value);
     try{localStorage.setItem(rivalKey,value?"on":"off")}catch{storageFailed(true)}
   }
-  const caption=line==="ready"&&personal?greeting(personal,lang):lines[line];
+  const joke=roastIndex(move,line);
+  const caption=joke>=0?[jokes[lang][joke],jokes[lang][joke],lang==="en"?"":jokes.en[joke]]:line==="ready"&&personal?greeting(personal,lang):lines[line];
   const active=state==="loading"||state==="tracking";
   function stop(){
     if(!active){cancel.current();animate(null);return}
@@ -137,7 +139,7 @@ export default function Squats(){
             status("");warn(message??"");set("stopped");
             finish(reason==="finish"?"12 "+move.toLowerCase()+" complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
           }
-        },lang);
+        },lang,move);
         current.current=coach;
         coach.comparisons(comparing.current);
         try{
@@ -203,8 +205,11 @@ export default function Squats(){
           if(waiting)advance(setup.progress);
           const hint=waiting?(sample && (sample.rest??(sample.angle>=158))?"Hold still for a moment":squat?"Step back and stand tall":"Get ready · "+move):
             coach?.paused?"Paused":counter.update(sample,now);
-          if(hint==="Full squat!" || hint==="Full rep!" || hint.startsWith("Half squat"))coach?.rep(counter.full,hint.startsWith("Half"));
-          if(hint.startsWith("Full ")||hint.includes("not counted")){until=now+1200;result=hint}
+          const partial=hint.includes("not counted");
+          if(hint.startsWith("Full ")||partial){
+            coach?.rep(counter.full,partial);
+            until=now+1200;result=hint;
+          }
           if(!sample || hint==="Tracking squat")until=0;
           const label=now<until?result:hint;
           show({full:counter.full,half:counter.half,angle:Math.round(sample?.angle??0),hint:label});

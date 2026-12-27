@@ -6,22 +6,30 @@ import type {MicVAD} from "@ricky0123/vad-web";
 
 export type Line=keyof typeof lines;
 const roasts=(Object.keys(lines) as Line[]).filter(key=>key.startsWith("roast"));
-const deck:Line[]=[];
-let last:Line|undefined;
-export function nextRoast(){
+import type {Move} from "./moves";
+const offsets:Record<Move,number>={"Squats":-1,"Push-ups":0,"Arm curls":3,"Knee lifts":6,"Lateral raises":9,"Overhead reaches":12};
+export function roastIndex(move:Move,key:Line){
+  return move==="Squats" || !key.startsWith("roast") ? -1 : offsets[move]+Number(key.slice(5))-1;
+}
+const decks=new Map<Move,Line[]>();
+export function nextRoast(move:Move="Squats"){
+  const deck=decks.get(move)??[];
+  const storage="lastRoast:"+move;
   if(!deck.length){
-    deck.push(...roasts);
+    deck.push(...(move==="Squats"?roasts:roasts.slice(0,3)));
     for(let i=deck.length-1;i>0;i--){
       const j=Math.floor(Math.random()*(i+1));
       [deck[i],deck[j]]=[deck[j],deck[i]];
     }
-    try{last??=localStorage.getItem("lastRoast") as Line}catch{}
     const end=deck.length-1;
-    if(deck[end]===last)[deck[0],deck[end]]=[deck[end],deck[0]];
+    try{
+      if(deck[end]===localStorage.getItem(storage))[deck[0],deck[end]]=[deck[end],deck[0]];
+    }catch{}
+    decks.set(move,deck);
   }
-  last=deck.pop()!;
-  try{localStorage.setItem("lastRoast",last)}catch{}
-  return last;
+  const pick=deck.pop()!;
+  try{localStorage.setItem(storage,pick)}catch{}
+  return pick;
 }
 type Ending="pain"|"stop"|"tired"|"unsure"|"finish";
 type Hooks={
@@ -71,7 +79,7 @@ export class Workout {
   private finished=false;
   private target=false;
   paused=true;
-  constructor(private hooks:Hooks,private lang:Language="hi"){}
+  constructor(private hooks:Hooks,private lang:Language="hi",private move:Move="Squats"){}
 
   async prepare(welcome?:(audio:AudioContext,signal:AbortSignal)=>Promise<AudioBuffer>){
     const audio=this.audio;
@@ -81,7 +89,9 @@ export class Workout {
     const personal=welcome?.(audio,signal).catch(()=>null);
     await Promise.all([
       ...(Object.keys(lines) as Line[]).map(async key=>{
-        const response=await fetch(clipPath(this.lang,key),{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
+        if(this.move!=="Squats" && roasts.indexOf(key)>=3)return;
+        const index=roastIndex(this.move,key);
+        const response=await fetch(clipPath(this.lang,index<0?key:"move"+index),{signal:AbortSignal.any([signal,AbortSignal.timeout(15000)])});
         if(!response.ok)throw Error("Missing voice clip");
         this.clips.set(key,await audio.decodeAudioData(await response.arrayBuffer()));
       })]);
@@ -159,7 +169,9 @@ export class Workout {
 
   rep(full:number,half:boolean){
     if(this.finished || this.paused)return;
-    if(half)this.queue.push(nextRoast());
+    if(half){
+      if(!this.queue.some(k=>k.startsWith("roast")))this.queue.push(nextRoast(this.move));
+    }
     else {
       this.target=full===12;
       if(this.target){this.paused=true;this.queue=[]}
