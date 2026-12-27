@@ -37,13 +37,18 @@ try{
      if(docs&&lang==="hi"&&width===390)await page.screenshot({path:"docs/mobile.jpg",fullPage:true,quality:92});
    }
    await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:/^Meet /}).click();
+  await page.getByText('Stop audio').waitFor();
+  await page.getByText('Stop audio').click();
    if(personal)expected.push(lang);
    await page.getByPlaceholder("Your first name").fill(personal?"Vivek":"");
    await page.locator(".preview").click();
    await button("Stop audio").waitFor({timeout:14000}).catch(async()=>{throw Error(await page.locator("main").innerText())});
    if(personal)assert((await page.locator(".quote").innerText()).includes("Vivek"));
    await button("Stop audio").click();
-   await page.getByText("Voice practice",{exact:true}).click();
+   await page.getByRole('button',{name:/^Continue/}).click();
+   await page.getByRole('button',{name:'Squats',exact:true}).click();
+   await page.getByText("Voice practice" ,{exact:true}).click();
    await page.locator(".bubble").filter({hasText:hello}).waitFor();
    await page.getByRole("link",{name:/Live workout/}).click();
    await page.waitForURL("**/squats");

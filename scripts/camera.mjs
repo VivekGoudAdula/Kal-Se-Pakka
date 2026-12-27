@@ -7,6 +7,9 @@ try{
   page.on("pageerror",console.error);
   page.on("console",msg=>{if(msg.type()==="error")console.log(msg.text().slice(0,240))});
   await page.goto((process.argv[2]||"http://127.0.0.1:3002")+"/squats");
+ await page.getByText('Skip intro',{exact:true}).click();
+ await page.getByRole('button',{name:'Squats',exact:true}).click();
+
   await page.evaluate(async data=>{
     const photo=new Image();
     photo.src="data:image/jpeg;base64,"+data;

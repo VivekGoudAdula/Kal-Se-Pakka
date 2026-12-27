@@ -99,3 +99,17 @@ body:has(.lobby){background:radial-gradient(ellipse at 85% 55%,#ffe3b7,transpare
 .lobby .movePicker button[aria-pressed=true]{background:#ff642b;color:#23180e;border-color:#cf460f;box-shadow:0 2px 0 #582718}
 .lobby .intro .moveTip{font-size:15px;line-height:1.35;margin:12px 0;color:#604635}
 .lobby .intro h1{overflow-wrap:normal;font-size:clamp(34px,5vw,68px)}
+
+.lobby .splash h1{font-size:clamp(68px,9vw,114px);line-height:.88}
+.lobby .changeMove,.lobby .scan button{color:#075b50;text-decoration:underline;padding:10px 0}
+.lobby .scan{margin-top:20px;padding:15px 16px;border:1px solid #075b5044;border-radius:16px;background:#fffaf1}
+.lobby .scan summary{cursor:pointer;color:#075b50;font-weight:800}
+.lobby .scan p{font-size:14px;line-height:1.45;margin:12px 0}
+.lobby .scan input{display:block;width:100%;font-size:14px}
+.lobby .movePicker button{min-height:64px}
+.lobby .movePicker button:hover,.lobby .movePicker button:focus-visible{background:#ffb184}
+.lobby .intro{min-width:0;width:100%}
+@media(prefers-reduced-motion:no-preference){
+  .splash,.movePicker,.intro form{animation:stepIn .32s ease-out}
+  @keyframes stepIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+}

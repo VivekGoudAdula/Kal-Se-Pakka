@@ -12,7 +12,7 @@ try{
   let count=0;
   page.on("request",r=>{if(r.url().endsWith("/api/welcome"))count++});
   await page.goto(url);
-  await page.getByText("Start workout",{exact:false}).waitFor();
+  await page.getByText("Skip intro",{exact:false}).waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.waitForFunction(()=>document.querySelector(".portrait canvas")?.getContext("2d").getImageData(340,350,1,1).data[3]);
   const dir=capture?"docs":".next";
@@ -27,6 +27,9 @@ try{
     if(width===390)await page.screenshot({path:dir+"/mobile.jpg",quality:88,fullPage:true});
   }
   await page.setViewportSize({width:390,height:844});
+  await page.getByRole('button',{name:/^Meet /}).click();
+  await page.getByText('Stop audio').waitFor();
+  await page.getByText('Stop audio').click();
   const field=page.getByPlaceholder("Your first name");
   await field.fill("1234");
   const hear=page.getByRole("button",{name:"Hear Mummy"});
@@ -41,6 +44,10 @@ try{
   await page.getByText(/Vivek beta/).waitFor();
   await page.getByText("Stop audio").click();
   await page.reload();
+  await page.getByRole('button',{name:/^Meet /}).click();
+  await page.getByText('Stop audio').waitFor();
+  await page.getByText('Stop audio').click();
+
   await page.waitForFunction(()=>document.querySelector("input")?.value==="Vivek");
   await hear.click();
   await page.getByText("Stop audio").waitFor();
@@ -51,7 +58,9 @@ try{
   await field.fill("Asha");
   await hear.click();
   await page.locator("main [role=alert]").waitFor();
-  await page.getByText("Voice practice").click();
+  await page.getByRole('button',{name:/^Continue/}).click();
+   await page.getByRole('button',{name:'Squats',exact:true}).click();
+   await page.getByText("Voice practice" ).click();
   await page.getByText("Start talking",{exact:false}).waitFor();
   assert.deepEqual(errors,[]);
   console.log("Responsive home, name validation, playback, cache, clearing, fallback, voice link passed");

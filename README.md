@@ -6,6 +6,14 @@ Choose squats, push-ups, arm curls, knee lifts, lateral raises or overhead reach
 
 [Start a workout](https://kal-se-pakka-sarvam.vercel.app/) · [Try voice only](https://kal-se-pakka-sarvam.vercel.app/voice) · Sarvam Year-End Hackathon · Hit the Gym
 
+### From splash to first rep
+
+Tap **Meet Mummy** for the spoken greeting, enter an optional name, then pick a move and tap **Start workout**. Skip intro goes straight to the exercises.
+
+**Sarvam Document AI** can suggest a move from a workout plan or a saved report. On the exercise screen, expand **Scan a plan or report**, choose a JPEG or PNG up to 4 MB and explicitly send it for extraction. Try the [sample report](docs/tamil-report.png). Confirm the suggestion or pick manually. This does not import rep totals or change your streak.
+
+The server route [app/api/document/route.ts](app/api/document/route.ts) uses the existing SARVAM_API_KEY with /doc-ai/v1/job/extract, polls status and reads the structured result. The app does not save uploaded images. Crop out personal details before sending to Sarvam.
+
 Choose a move before starting and follow its camera instructions. For knee lifts, each lifted knee counts separately. For curls, the camera tracks the visible arm. The streak and best set cover all exercises. Each exercise has its own shuffled partial-rep jokes in all eleven coach languages. The other five trackers have synthetic landmark tests and still need real-device calibration.
 
 ![Kal Se Pakka workout setup with Mummy](docs/home.jpg)

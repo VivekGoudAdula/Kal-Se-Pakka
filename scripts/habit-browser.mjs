@@ -54,6 +54,8 @@ try{
      window.demoPoints=pts;
    },40);
  });
+ await page.getByText('Skip intro',{exact:true}).click();
+ await page.getByRole('button',{name:'Squats',exact:true}).click();
  const toggle=page.getByRole('switch');
  await toggle.click();assert.equal(await toggle.getAttribute('aria-checked'),'false');await toggle.click();
  await page.locator('.go').click();
@@ -117,6 +119,9 @@ try{
  }
  await toggle.click();
  await page.reload();
+ await page.getByText('Skip intro',{exact:true}).click();
+ await page.getByRole('button',{name:'Squats',exact:true}).click();
+
  await page.getByText('1 day streak').waitFor();
  assert.equal(await toggle.getAttribute('aria-checked'),'false');
  assert.match(await page.locator('.quote').innerText(),/12/);

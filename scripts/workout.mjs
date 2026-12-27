@@ -13,6 +13,9 @@ try{
   page.on("response",r=>{if(!r.ok())console.log(r.url(),r.status())});
   page.on("response",async r=>{if(r.url().endsWith("/api/voice"))console.log(await r.text().catch(()=>"cancelled"))});
   await page.goto((process.argv[2]||"http://127.0.0.1:3002")+"/squats");
+ await page.getByText('Skip intro',{exact:true}).click();
+ await page.getByRole('button',{name:'Squats',exact:true}).click();
+
   await page.evaluate(async image=>{
     const photo=new Image();
     photo.src="data:image/jpeg;base64,"+image;

@@ -1,0 +1,35 @@
+import {chromium} from "playwright-core";
+import assert from "node:assert/strict";
+const browser=await chromium.launch({channel:"chrome"});
+try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  let scans=0;
+  page.on("request",r=>{if(r.url().endsWith("/api/document"))scans++});
+  await page.goto(process.argv[2]||"http://127.0.0.1:3057");
+  const click=name=>page.getByRole("button",{name}).click();
+  const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await fits();
+  await click(/^Meet /);
+  await page.getByText("Stop audio").waitFor();
+  await fits();
+  await page.getByPlaceholder("Your first name").fill("Vivek");
+  await click(/^Continue/);
+  await page.locator(".scan summary").click();
+  await page.locator('input[type=file]').setInputFiles('docs/tamil-report.png');
+  await fits();
+  assert.equal(scans,0);
+  await click(/Send to Sarvam/);
+  await page.getByText("Use Squats",{exact:false}).waitFor({timeout:60000}).catch(async()=>{throw Error(await page.locator(".scan").innerText())});
+  assert.equal(scans,1);
+  await click(/Use Squats/);
+  await page.getByRole("button",{name:/Start workout/}).waitFor();
+  await fits();
+  await click(/Change exercise/);
+  await click("Push-ups");
+  assert.match(await page.locator(".intro h1").innerText(),/Push-ups/);
+  await fits();
+  assert.deepEqual(errors,[]);
+  console.log("Mobile intro, greeting, name, explicit scan, confirmation and exercise change passed");
+}finally{await browser.close()}
