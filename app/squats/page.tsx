@@ -1,5 +1,6 @@
 "use client";
 
+import {moves,motion,MotionCounter,type Move} from "../../lib/moves";
 import Home from "./Home";
 import {emptyHistory,historyKey,readHistory,record,rival,rivalKey,type ReportData} from "../../lib/habit";
 import {cleanName,greeting,welcomeBuffer,savedWelcome,forgetWelcome} from "../../lib/welcome";
@@ -15,6 +16,8 @@ import "./camera.css";
 const initial={full:0,half:0,angle:0,hint:"Stand sideways to the camera"};
 export default function Squats(){
   const {lang,lines,select}=useCoach();
+  const [move,choose]=useState<Move>("Squats");
+  const squat=move==="Squats";
   const player=useRef<HTMLVideoElement>(null);
   const overlay=useRef<HTMLCanvasElement>(null);
   const cancel=useRef(()=>{});
@@ -71,7 +74,7 @@ export default function Squats(){
     const ctx=canvas.getContext("2d")!;
     let stream:MediaStream|undefined,model:PoseLandmarker|undefined,lock:WakeLockSentinel|undefined;
     let ended=false,frame=0,last=-1,previous=-1,until=0,result="";
-    const counter=new Counter(),setup=new Setup();
+    const counter=squat?new Counter():new MotionCounter(move),setup=new Setup();
     let waiting=coached;
     let coach:Workout|undefined;
     const release=(complete=false,safe=true)=>{
@@ -92,7 +95,7 @@ export default function Squats(){
       save(updated);
       try{localStorage.setItem(historyKey,JSON.stringify(updated))}catch{storageFailed(true)}
       const excuses=coach?.excuseCount??0;
-      const result:ReportData={full,half,excuses,days:updated.days,best:updated.best,lang,
+      const result:ReportData={move,full,half,excuses,days:updated.days,best:updated.best,lang,
         challenge:complete&&comparing.current,
         note:extra(lang)?(complete?lines.finish[0]:lines.stop[0]):complete?{hi:"Baarah ho gaye! Shabaash, training kisne di hai?",te:"Pannendu ayyaayi! Adi naa bidda!",en:"Twelve! Remind me again, who trained you?"}[lang]:
           {hi:"Aaj ka effort yaad rahega, beta.",te:"Nee kashtam naaku gurthuntundi, bangaram.",en:"I’ll remember today’s effort, sweetheart."}[lang],
@@ -103,7 +106,7 @@ export default function Squats(){
       const controller=summary.current=new AbortController();
       void fetch("/api/summary",{method:"POST",headers:{"x-ksp":"summary","x-ksp-lang":lang,"Content-Type":"application/json"},
         signal:AbortSignal.any([controller.signal,AbortSignal.timeout(16000)]),
-        body:JSON.stringify({full,half,excuses,days:updated.days,previous:prior.last})
+        body:JSON.stringify({move:squat?undefined:move,full,half,excuses,days:updated.days,previous:prior.last})
       }).then(async response=>{
         if(!response.ok)throw Error();
         const {note,nudge}=await response.json();
@@ -112,7 +115,7 @@ export default function Squats(){
     };
     cancel.current=()=>{coach?.close();release()};
     guide(coached);position(coached);say("hello");animate(null);status("");transcript("");finish("");
-    set("loading");warn("");show(initial);
+    set("loading");warn("");show({...initial,hint:moves[move]});
     function fail(message:string){
       if(ended)return;
       coach?.close();release(false,false);animate(null);status("");say("unsure");warn(message);set("stopped");
@@ -132,7 +135,7 @@ export default function Squats(){
           end:(reason,message)=>{
             release(reason==="finish",reason==="finish"||reason==="stop");
             status("");warn(message??"");set("stopped");
-            finish(reason==="finish"?"12 squats complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
+            finish(reason==="finish"?"12 "+move.toLowerCase()+" complete!":reason==="tired"?"Rest · Set ended":"Set stopped");
           }
         },lang);
         current.current=coach;
@@ -190,7 +193,7 @@ export default function Squats(){
           const points=detector.detectForVideo(video,now).landmarks[0]??[];
           const visibleWidth=Math.min(1,9*h/(16*w)),visibleHeight=Math.min(1,16*w/(9*h));
           const framed=points.map(p=>Math.abs(p.x-.5)>visibleWidth*.49 || Math.abs(p.y-.5)>visibleHeight*.49?{...p,visibility:0}:p);
-          const sample=measure(framed,w,h,counter.side);
+          const sample=squat?measure(framed,w,h,counter.side):motion(move,framed,w,h,counter.side);
           if(waiting && setup.ready(sample,points,now)){
             waiting=false;
             position(false);
@@ -198,17 +201,17 @@ export default function Squats(){
             coach!.start();
           }
           if(waiting)advance(setup.progress);
-          const hint=waiting?(sample && sample.angle>=158?"Hold still for a moment":"Step back and stand tall"):
+          const hint=waiting?(sample && (sample.rest??(sample.angle>=158))?"Hold still for a moment":squat?"Step back and stand tall":"Get ready · "+move):
             coach?.paused?"Paused":counter.update(sample,now);
-          if(hint==="Full squat!" || hint.startsWith("Half squat"))coach?.rep(counter.full,hint.startsWith("Half"));
-          if(hint==="Full squat!"||hint.startsWith("Half squat")){until=now+1200;result=hint}
+          if(hint==="Full squat!" || hint==="Full rep!" || hint.startsWith("Half squat"))coach?.rep(counter.full,hint.startsWith("Half"));
+          if(hint.startsWith("Full ")||hint.includes("not counted")){until=now+1200;result=hint}
           if(!sample || hint==="Tracking squat")until=0;
           const label=now<until?result:hint;
           show({full:counter.full,half:counter.half,angle:Math.round(sample?.angle??0),hint:label});
           ctx.clearRect(0,0,w,h);
           const unit=Math.max(w,h)/240;
           ctx.lineWidth=unit;ctx.lineCap="round";
-          ctx.strokeStyle=label==="Depth reached"||label==="Full squat!"?"#6cffad":"#ffda69";
+          ctx.strokeStyle=label==="Depth reached"||label.startsWith("Full ")||label==="Return to start"?"#6cffad":"#ffda69";
           ctx.shadowBlur=unit;ctx.shadowColor="#351d21";
           const joints=new Set<number>();
           for(const {start,end} of PoseLandmarker.POSE_CONNECTIONS){
@@ -219,7 +222,7 @@ export default function Squats(){
           }
           for(const i of joints){
             const p=points[i];
-            ctx.fillStyle=sample && i===25+sample.side?"#ff762f":"#fff";
+            ctx.fillStyle=sample && i===(squat?25:move==="Knee lifts"?23:move==="Push-ups"||move==="Arm curls"?13:11)+sample.side?"#ff762f":"#fff";
             ctx.beginPath();ctx.arc(p.x*w,p.y*h,unit*1.45,0,Math.PI*2);ctx.fill();
           }
         }catch{fail("Tracking interrupted. Restart the camera to try again.")}
@@ -230,7 +233,7 @@ export default function Squats(){
 
   const live=active||!!speech;
   return <main className={live?"squats live"+(speech?" speaking":""):"lobby"}>
-    {!live && <Home name={name} edit={value=>{rename(value);if(!value)forgetWelcome()}} begin={begin}
+    {!live && <Home move={move} choose={next=>{if(move!==next){summary.current?.abort();card(null);set("idle");warn("");choose(next)}}} name={name} edit={value=>{rename(value);if(!value)forgetWelcome()}} begin={begin}
       lang={lang} select={select} hello={lines.hello[0]}
       habit={habit} compare={compare} toggle={toggle} report={report} storageError={storageError}
       cautious={["pain","unsure","tired"].includes(line)}
@@ -238,9 +241,9 @@ export default function Squats(){
     {live && <>
     <header><b>Kal Se Pakka<span>.</span></b><button className="stop" onClick={stop}>{active?"■ Stop":"Skip audio"}</button></header>
     <div className="score">
-      <div><small>FULL SQUATS</small><strong>{stats.full}{guided&&<span> / 12</span>}</strong></div>
-      <div><small>HALF SQUATS</small><strong>{stats.half}</strong></div>
-      <div><small>KNEE ANGLE</small><strong>{active&&stats.angle?stats.angle+"°":"—"}</strong></div>
+      <div><small>{squat?"FULL SQUATS":"FULL REPS"}</small><strong>{stats.full}{guided&&<span> / 12</span>}</strong></div>
+      <div><small>{squat?"HALF SQUATS":"PARTIAL"}</small><strong>{stats.half}</strong></div>
+      <div><small>{squat?"KNEE ANGLE":move==="Knee lifts"?"HIP LIFT":move==="Push-ups"||move==="Arm curls"?"ELBOW":"ARM LIFT"}</small><strong>{active&&stats.angle?stats.angle+"°":"—"}</strong></div>
     </div>
     {guided&&state==="tracking"&&!positioning&&!pause&&<button className={"race"+(stats.full>=9?" passed":"")} onClick={()=>toggle(!compare)}
       aria-pressed={compare} aria-label="Fictional rivals">
@@ -251,7 +254,7 @@ export default function Squats(){
         line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
       <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":mom(lang).toUpperCase()+" COACH"}</small>
         <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
-        {(!active||speech||positioning||heard) && <p lang={positioning?"en":captionLang(lang)}>{positioning?notice||"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:caption[0]}</p>}
+        {(!active||speech||positioning||heard) && <p lang={positioning?"en":captionLang(lang)}>{positioning?notice||moves[move]:active&&!speech?"You · "+heard:caption[0]}</p>}
         {!pause && !positioning && (!active||speech) && caption[2]&&<footer>{caption[2]}</footer>}
       </div>
     </div>}

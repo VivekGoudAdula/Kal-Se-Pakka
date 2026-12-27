@@ -1,3 +1,4 @@
+import {moves,type Move} from "../../lib/moves";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import Mummy,{type Speech} from "../Mummy";
@@ -9,6 +10,7 @@ import {LanguagePicker} from "../Language";
 import {captionLang,clipPath,labels,mom,samples,type Language} from "../../lib/language";
 
 type Props={
+  move:Move;choose:(move:Move)=>void;
   lang:Language; select:(lang:Language)=>void;hello:string;
   habit:HistoryData; compare:boolean; toggle:(value:boolean)=>void;
   report:ReportData|null; cautious:boolean; storageError:boolean;
@@ -16,7 +18,7 @@ type Props={
   result:null|{title:string;full:number;half:number;heard:string;remark:string}
 };
 
-export default function Home({name,edit,begin,error,result,habit,compare,toggle,report,cautious,storageError,lang,select,hello}:Props){
+export default function Home({move,choose,name,edit,begin,error,result,habit,compare,toggle,report,cautious,storageError,lang,select,hello}:Props){
   const coach=mom(lang);
   const [speech,animate]=useState<Speech|null>(null);
   const [loading,load]=useState(false);
@@ -73,14 +75,18 @@ export default function Home({name,edit,begin,error,result,habit,compare,toggle,
         <LanguagePicker lang={lang} beforeListen={stop} select={next=>{stop();show("");warn("");select(next)}}/>
         <small className="eyebrow">{labels[lang].toUpperCase()} <i/> 1 SET <i/> 12 REPS</small>
         {result?<><h1>{result.title}</h1>
-          <p className="summary"><strong>{result.full}</strong> full squats <strong>{result.half}</strong> half squats</p>
+          <p className="summary"><strong>{result.full}</strong> {move.toLowerCase()} <strong>{result.half}</strong> partial reps</p>
           {result.heard&&<p className="heard">You · {result.heard}</p>}</>:
-        <><h1>Squats with<br/><em>{coach}.</em></h1>
-          <p className="lead">She counts your reps, roasts your half squats and listens when you need a break.</p></>}
+        <><h1>{move} with<br/><em>{coach}.</em></h1>
+          <p className="lead">She counts your reps and listens when you need a break.</p></>}
+        <div className="movePicker" role="group" aria-label="Choose exercise">
+          {(Object.keys(moves) as Move[]).map(key=><button key={key} type="button" aria-pressed={move===key} onClick={()=>choose(key)}>{key}</button>)}
+        </div>
+        <p className="moveTip" aria-live="polite">{moves[move]}</p>
         {error&&<p role="alert">{error}</p>}
         {storageError&&<p role="alert">Browser storage unavailable. Your progress may disappear on reload.</p>}
         {report?<Report data={report} compare={compare}/>:!cautious&&habit.best>0&&
-          <div className="memory"><b>{streak(habit)} day streak</b><span>Best {habit.best}</span><span>Last set {habit.last}</span></div>}
+          <div className="memory"><b>{streak(habit)} day streak</b><span>Best across sets {habit.best}</span><span>Last set {habit.last}</span></div>}
         <form onSubmit={e=>{e.preventDefault();if(!invalid){stop();begin(true)}}}>
           <label htmlFor="nickname">What should {coach} call you? <span>Optional</span></label>
           <div className="nameBox">
@@ -107,13 +113,13 @@ export default function Home({name,edit,begin,error,result,habit,compare,toggle,
       <small>BEFORE YOUR FIRST SET</small><h2>Get in position</h2>
       <ol>
         <li><strong>Prop up your phone</strong> at hip height. Allow camera and mic access. Headphones help prevent echo.</li>
-        <li><strong>Stand sideways.</strong> Step back until your shoulder, hip, knee and ankle fit. Hold still for 1.5 seconds and wait for Mummy.</li>
-        <li><strong>Move at your own pace.</strong> Return to standing for each count. Half squats stay separate. Try saying “{samples[lang]}”</li>
+        <li><strong>{move}.</strong> {moves[move]} Hold still for 1.5 seconds and wait for Mummy.</li>
+        <li><strong>Move at your own pace.</strong> Return to start for each count. Partial reps stay separate. Try saying “{samples[lang]}”</li>
         <li><strong>Say “{lang==="hi"?"bas ho gaya":lang==="te"?"Amma, chaalu":"stop"}” to end.</strong> Speech can be missed. Stop moving and tap Stop if you need to. A pain report ends the set.</li>
       </ol>
       <p>Try Hear {coach} first for a Bulbul greeting without camera or mic access.</p>
       <p>Fictional rivals are optional. Pass Sharma ji’s son at nine, then match Verma ji’s daughter at twelve. Tap the scoreboard to hide it.</p>
-      <p>One full squat keeps your streak for the day. This browser remembers your streak, best and last set. Completed guided sets send only counts to Sarvam for your report.</p>
+      <p>One full rep keeps your streak for the day. This browser remembers your streak, best and last set. Completed guided sets send the exercise and counts to Sarvam for your report.</p>
     </dialog>
   </>;
 }

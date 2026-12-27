@@ -1,10 +1,11 @@
+import {moves} from "../../../lib/moves";
 import {extra,language,mom} from "../../../lib/language";
 import {translate} from "../../../lib/mayura";
 let windowStart=0,requests=0;
 const style={hi:"colloquial Hindi in Latin letters with some English",te:"natural Telugu written with English letters (Tenglish), no Hindi. Address them as bangaram",en:"warm Indian English only, without Hindi or Telugu words"};
 const prompt=`
 Return only JSON with two strings "note" and "nudge". Each is one tiny sentence of at most ten words. Use Latin letters only.
-Note celebrates 12 squats with a playful compliment about the workout. Do not label the person or call them lazy. Personalize from the supplied totals only. Zero previousFullSquats means no history.
+Note celebrates 12 reps of the supplied exercise with a playful compliment about the workout. Do not label the person or call them lazy. Personalize from the supplied totals only. Zero previousReps means no history.
 Never invent events, individual reps, form, effort, feelings, time or past behaviour. Use digits for counts.
 Nudge invites them back tomorrow if they feel ready. Never shame, compare to other people, comment on appearance, suggest more reps, pressure, or give medical advice. No emoji or markdown.`;
 
@@ -15,6 +16,8 @@ export async function POST(req:Request){
   if(!size||size>256)return fail(413);
   const data=await req.json().catch(()=>null);
   if(data?.full!==12 || ![data.half,data.excuses,data.days,data.previous].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100000))return fail(400);
+  const move=data.move??"Squats";
+  if(typeof move!=="string"||!Object.hasOwn(moves,move))return fail(400);
   const key=process.env.SARVAM_API_KEY?.trim();
   if(!key)return fail(503);
   if(Date.now()-windowStart>=60000){windowStart=Date.now();requests=0}
@@ -28,7 +31,7 @@ export async function POST(req:Request){
       headers:{"api-subscription-key":key,"Content-Type":"application/json"},
       body:JSON.stringify({model:"sarvam-105b",reasoning_effort:"none",max_tokens:220,
         messages:[{role:"system",content:persona+prompt},{role:"user",content:JSON.stringify({
-          fullSquats:full,halfSquats:half,excuses,streakDays:days,previousFullSquats:previous
+          exercise:move,fullReps:full,partialReps:half,excuses,streakDays:days,previousReps:previous
         })}]})
     });
     if(!response.ok)return fail(502);

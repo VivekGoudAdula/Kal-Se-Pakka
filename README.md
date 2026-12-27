@@ -2,9 +2,11 @@
 
 **“Kal se pakka? Beta, kal aa gaya. Utho!”**
 
-One hands-free set of twelve squats, coached by an Indian mum. Speak a sentence to choose your coach in **10 Indian languages plus English**. She counts full reps, calls out shortcuts and drops the jokes when you need to stop.
+Choose squats, push-ups, arm curls, knee lifts, lateral raises or overhead reaches for a hands-free set of twelve reps, coached by an Indian mum. Speak a sentence to choose your coach in **10 Indian languages plus English**. She counts full reps, calls out shortcuts and drops the jokes when you need to stop.
 
 [Start a workout](https://kal-se-pakka-sarvam.vercel.app/) · [Try voice only](https://kal-se-pakka-sarvam.vercel.app/voice) · Sarvam Year-End Hackathon · Hit the Gym
+
+Choose a move before starting and follow its camera instructions. For knee lifts, each lifted knee counts separately. For curls, the camera tracks the visible arm. The streak and best set cover all exercises. Only squats use spoken partial-rep roasts. The other five trackers have synthetic landmark tests and still need real-device calibration.
 
 ![Kal Se Pakka workout setup with Mummy](docs/home.jpg)
 

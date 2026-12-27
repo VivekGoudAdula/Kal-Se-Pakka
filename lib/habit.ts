@@ -43,6 +43,7 @@ export function rival(full:number){
   return full>8?{name:"Verma ji ki beti",score:12}:{name:"Sharma ji ka beta",score:Math.min(full+3,8)};
 }
 export type ReportData={
+  move?:string;
   lang:Language;
   full:number;half:number;excuses:number;days:number;best:number;challenge:boolean;
   note:string;nudge:string;source:"pending"|"local"|"105B"|"offline";

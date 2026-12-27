@@ -1,5 +1,5 @@
 export type Point={x:number;y:number;visibility?:number};
-export type Sample={angle:number;height:number;depth:number;side:number};
+export type Sample={rest?:boolean;moving?:boolean;peak?:boolean;angle:number;height:number;depth:number;side:number};
 export function measure(points:Point[],width:number,height:number,locked?:number):Sample|null{
   const visible=(p:Point)=>p && (p.visibility??0)>=.6 && p.x>.015 && p.x<.985 && p.y>.015 && p.y<.985;
   const sides=locked===undefined?[0,1]:[locked];
@@ -28,7 +28,7 @@ export class Setup {
   private last=0;
   ready(sample:Sample|null,points:Point[],now:number){
     this.progress=0;
-    if(!sample || sample.angle<158 || sample.height<=.86){
+    if(!sample || !(sample.rest??(sample.angle>=158 && sample.height>.86))){
       this.anchor=undefined;
       return false;
     }

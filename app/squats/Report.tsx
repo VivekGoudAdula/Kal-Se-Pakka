@@ -36,7 +36,7 @@ async function picture(data:ReportData,challenge:boolean){
   block(0,0,1080,1350,0,"#ff682f");
   block(46,56,996,1256,54,ink);block(38,38,996,1256,54,paper);
   text("Kal Se Pakka.",96,147,74,ink,true);
-  text(mom(data.lang).toUpperCase()+" CERTIFIED   /   SQUAT REPORT",100,220,32,teal,false,675);
+  text(mom(data.lang).toUpperCase()+"   /   "+(data.move||"Squats").toUpperCase(),100,220,32,teal,false,675);
   const portrait=new Image();
   portrait.src="/mummy-atlas.webp";
   try{
@@ -48,11 +48,11 @@ async function picture(data:ReportData,challenge:boolean){
   }catch{/* The text card still works without the portrait. */}
   block(92,260,886,260,40,teal);
   text(String(data.full),132,444,174,paper,true,356);
-  text("full squats",541,409,74,paper,true,396);
+  text("full reps",541,409,74,paper,true,396);
   [data.half,data.excuses,data.days,data.best].forEach((value,i)=>{
     const x=100+i*222;
     text(String(value),x,626,70,ink,true,189);
-    text(["HALF REPS","EXCUSES","STREAK (DAYS)","BEST SET"][i],x,672,24,teal,false,195);
+    text(["PARTIAL","EXCUSES","STREAK (DAYS)","BEST SET"][i],x,672,24,teal,false,195);
   });
   if(challenge)text("Fictional rivals · "+challengeText(data.full,data.lang),100,746,30);
   text(mom(data.lang).toUpperCase()+"’S REMARKS",100,821,27,teal);
