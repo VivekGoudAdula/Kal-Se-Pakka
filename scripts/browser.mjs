@@ -12,8 +12,7 @@ try {
   page.on("response",r=>{if(!r.ok()) console.error(r.status(),r.url())});
   await page.goto((process.argv[2] || "http://127.0.0.1:3002")+"/voice");
   const lang=process.argv[3]||"hi";
-  const language={te:"Telugu",en:"English",hi:"Hindi"}[lang];
-  await page.getByRole("button",{name:language,exact:true}).click();
+  await page.getByRole("combobox",{name:"Coach language"}).selectOption(lang);
   // Feed generated speech through real Web Audio, MediaRecorder and the live route.
   await page.evaluate(()=>{
     const ctx = new AudioContext();

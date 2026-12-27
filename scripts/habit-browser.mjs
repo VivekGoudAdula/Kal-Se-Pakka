@@ -4,7 +4,7 @@ import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const url=process.argv[2]||'http://127.0.0.1:3038';
-const lang=process.argv.includes('--te')?'te':process.argv.includes('--en')?'en':'hi';
+const lang=process.argv.includes('--ta')?'ta':process.argv.includes('--te')?'te':process.argv.includes('--en')?'en':'hi';
 const labels={hi:['Hindi','Sharma ji ka beta','Verma ji ki beti','Sharma ji ka beta peeche'],te:['Telugu','శర్మ గారి అబ్బాయి','వర్మ గారి అమ్మాయి','శర్మ గారి అబ్బాయిని'],en:['English','Sharma’s son','Verma’s daughter','You passed Sharma’s son!']}[lang];
 const browser=await chromium.launch({channel:"chrome"});
 try{
@@ -27,7 +27,8 @@ try{
  if(!process.argv.includes('--live-summary'))await page.route('**/api/summary',r=>r.fulfill({status:503,body:'{}'}));
  await page.route('**/api/voice',r=>r.fulfill({json:{transcript:"Mummy ghutne mein dard hai",intent:"pain"}}));
  await page.goto(url);
- await page.getByRole('button',{name:labels[0],exact:true}).click();
+ await page.getByRole('combobox',{name:'Coach language'}).selectOption(lang);
+ if(lang==='ta')await page.locator('.quote[lang=ta]').waitFor();
  await page.evaluate(()=>{
    const v=document.createElement('canvas');v.width=360;v.height=640;
    const g=v.getContext('2d');
@@ -79,10 +80,10 @@ try{
        await page.getByRole('heading',{name:'Ready',exact:true}).waitFor();
      }
    }
-   if(i===8)assert((await race.innerText()).includes(labels[1]+' 8'));
+   if(i===8)assert((await race.innerText()).includes((labels?.[1]??'Sharma’s son')+' 8'));
    if(i===9){
-     assert((await race.innerText()).includes(labels[2]+' 12'));
-     await page.locator('.coach p').filter({hasText:labels[3]}).waitFor();
+     assert((await race.innerText()).includes((labels?.[2]??'Verma’s daughter')+' 12'));
+     await page.locator('.coach p').filter({hasText:labels?.[3]??'ஷர்மா'}).waitFor();
      await page.screenshot({path:'.next/rival.png'});
      if(process.argv.includes('--pain')){
        await page.evaluate(data=>window.feed(data),await readFile('.test-voice/pain.mp3','base64'));
@@ -105,7 +106,8 @@ try{
  console.log(await page.locator('.report').innerText());
  assert.equal(summaries,1);
  assert.equal(await page.evaluate(()=>window.stream.getTracks().every(t=>t.readyState==='ended')),true);
- assert.match(await page.locator('.report').innerText(),process.argv.includes('--live-summary')?/Written with Sarvam 105B/:/105B unavailable/);
+ assert.match(await page.locator('.report').innerText(),process.argv.includes('--live-summary')?/Written with Sarvam 105B/:/Summary unavailable/);
+ if(lang==='ta'&&process.argv.includes('--live-summary'))assert.match(await page.locator('.report').innerText(),/[\u0b80-\u0bff]/);
  const download=page.waitForEvent('download');
  await page.getByText('Save PNG ↓').click();await (await download).saveAs('.next/share.png');
  await page.screenshot({path:'.next/report.png',fullPage:true});

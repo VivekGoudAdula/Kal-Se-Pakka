@@ -26,11 +26,19 @@ header{position:sticky;top:0;background:#fff5dc;z-index:2;padding:12px 0 18px;mi
 .heard{margin-top:12px;background:#fff1d7;border-radius:14px;padding:10px 16px;overflow-wrap:anywhere;max-width:100%}
 footer,output{margin-top:12px;font-size:12px}
 output{font-weight:800}
-.languages{display:flex;width:100%;max-width:390px;gap:4px;padding:4px;background:#f4e6cf;border-radius:16px;margin:0 0 18px}
-.languages button,.lobby .languages button{flex:1;min-width:0;border:none;border-radius:12px;background:transparent;color:#674d3e;box-shadow:none;font:800 14px "DM Sans";margin:0;padding:12px 3px}
-.languages button[aria-pressed=true],.lobby .languages button[aria-pressed=true]{color:white;background:#075b50;box-shadow:0 2px #083630}
-.lobby .quote[lang=te],.bubble[lang=te],.live .coach p[lang=te],.race b[lang=te],.heard{font-family:"DM Sans","Noto Sans Telugu",sans-serif;line-height:1.5;letter-spacing:0}
-@media(max-width:760px){.languages{margin:0 auto 12px}.lobby .quote[lang=te]{font-size:15px}}
+:root{--scripts:"DM Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Gujarati","Noto Sans Gurmukhi","Noto Sans Kannada","Noto Sans Malayalam","Noto Sans Oriya","Noto Sans Tamil","Noto Sans Telugu",sans-serif}
+.languageBox{width:100%;margin:0 auto 16px;min-width:0}
+.languages{display:flex;gap:6px;padding:5px;background:#f4e6cf;border-radius:17px}
+.languages select{font:800 14px var(--scripts);color:#34261e;flex:1;width:0;min-width:0;padding:5px 7px;border:1px solid #d7c6ab;background:#fffdf6;border-radius:12px;cursor:pointer}
+.languages button,.lobby .languages button,.languageBox dialog.detect button{position:static;display:flex;align-items:center;justify-content:center;gap:5px;border:none;border-radius:12px;color:white;background:#075b50;box-shadow:0 2px #083630;font:800 14px "DM Sans";margin:0;padding:0 12px;width:auto;height:44px}
+.languageBox .detected{color:#075b50;font:600 13px/1.55 var(--scripts);overflow-wrap:anywhere;padding:8px 5px 0}
+.languageBox dialog.detect{max-width:min(90vw,420px);padding:24px;border-radius:20px;background:#fff8e9;border:2px solid #281e1a;color:#281e1a}
+.languageBox dialog.detect::backdrop{background:#23171db0}
+.languageBox dialog.detect button{margin:18px auto 0}
+.languageBox dialog.detect h2{font:600 26px Fredoka;margin:0 0 10px}
+.lobby .quote[lang]:not([lang=en],[lang=hi-Latn]),.bubble[lang]:not([lang=en],[lang=hi-Latn]),.live .coach p[lang],.race b[lang=te],.heard,.report p{font-family:var(--scripts);line-height:1.5;letter-spacing:0}
+@media(max-width:760px){.languageBox{margin-bottom:12px}.lobby .quote[lang]:not([lang=en],[lang=hi-Latn]){font-size:15px}}
+@media(max-width:380px){.languages button,.lobby .languages button{padding:0 7px;font-size:12px}.languages select{font-size:12px}}
 meter{width:90%;height:18px;margin-top:12px;accent-color:#127859}
 @media(max-width:849px){article{padding:16px}button{margin:12px 0}}
 @media(min-width:850px){main{width:min(94%,980px)}header{margin-bottom:8vh}section,article{width:48%;display:inline-flex;vertical-align:middle}canvas{width:340px}section{margin-right:4%}article{padding:42px 28px}}

@@ -1,4 +1,4 @@
-import type {Language} from "./language";
+import {extra,type Language} from "./language";
 const storageKey="ksp.welcome.v1";
 
 export function cleanName(raw:unknown){
@@ -8,6 +8,19 @@ export function cleanName(raw:unknown){
 }
 
 export function greeting(name:string,lang:Language="hi"){
+  if(extra(lang)){
+    const text=name+", "+{
+      ta:"வந்துட்டியா செல்லம்? நாளைக்கு தான்னு நினைச்சேன்!",
+      ml:"വന്നോ പൊന്നേ? നാളെ എന്നാ ഞാൻ വിചാരിച്ചത്!",
+      kn:"ಬಂದೆಯಾ ಕಂದಾ? ನಾಳೆ ಅಂತ ಅಂದುಕೊಂಡಿದ್ದೆ!",
+      mr:"आलंस बाळा? मला वाटलं उद्याच येणार!",
+      bn:"এসেছিস সোনা? ভাবলাম কাল আসবি!",
+      gu:"આવી ગયા બેટા? મને થયું કાલે આવશો!",
+      pa:"ਆ ਗਿਆ ਪੁੱਤ? ਮੈਂ ਸੋਚਿਆ ਕੱਲ੍ਹ ਆਵੇਂਗਾ!",
+      od:"ଆସିଗଲୁ ସୁନା? ମୁଁ ଭାବିଲି କାଲି ଆସିବୁ!"
+    }[lang];
+    return [text,text,name+", you’re here! I thought you’d come tomorrow!"];
+  }
   if(lang==="te"){
     const text=name+", వచ్చేశావా బంగారం? ఇంకా రేపే అంటావనుకున్నా!";
     return [text,text,name+", you’re here! I thought you’d say tomorrow again!"];

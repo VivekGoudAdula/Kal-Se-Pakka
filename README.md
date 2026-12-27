@@ -2,23 +2,33 @@
 
 **“Kal se pakka? Beta, kal aa gaya. Utho!”**
 
-One hands-free set of twelve squats, coached by an Indian mum. Pick **Hindi, English or Telugu**. Talk back in Hinglish or Tenglish. Mummy or Amma counts your full reps, calls out the shortcuts and drops the jokes when you need to stop.
+One hands-free set of twelve squats, coached by an Indian mum. Speak a sentence to choose your coach in **10 Indian languages plus English**. She counts full reps, calls out shortcuts and drops the jokes when you need to stop.
 
 [Start a workout](https://kal-se-pakka-sarvam.vercel.app/) · [Try voice only](https://kal-se-pakka-sarvam.vercel.app/voice) · Sarvam Year-End Hackathon · Hit the Gym
 
 ![Kal Se Pakka workout setup with Mummy](docs/home.jpg)
 
-[Hindi on mobile](docs/mobile.jpg) · [Telugu on mobile](docs/telugu.jpg) · [Submission overview](docs/submission.md)
+[Hindi on mobile](docs/mobile.jpg) · [Telugu on mobile](docs/telugu.jpg) · [Tamil report from a simulated set](docs/tamil-report.png) · [Submission overview](docs/submission.md)
 
 ## Pick a coach voice
+
+Tap **Auto-detect** before a workout or in voice practice. Say a complete sentence and pause. The microphone closes after the sample. Saaras identifies the spoken language. For Indian languages, Mayura detects the script’s language and gives an approximate English translation. Check the result in the menu and override it if needed. A short or code-mixed phrase can be ambiguous. Your selection stays fixed during the workout and is remembered on this browser.
 
 | Mode | Try an excuse | Try a stop | Try a warning |
 | --- | --- | --- | --- |
 | Hindi · Hinglish | Mummy, aaj mood nahi hai | Bas ho gaya | Mere ghutne mein dard hai |
 | English | Mummy, I feel lazy | Please stop | My knee hurts |
 | Telugu · Tenglish | అమ్మా, ఇవాళ మూడ్ లేదు | అమ్మా, చాలు | Amma, naa knee lo pain vastondi |
+| Bengali | মা, আজ ইচ্ছে করছে না | থামো | হাঁটুতে ব্যথা |
+| Gujarati | આજે મન નથી | બંધ કર | મને ચક્કર આવે છે |
+| Kannada | ಇವತ್ತು ಮನಸ್ಸಿಲ್ಲ | ನಿಲ್ಲಿಸು | ಮಂಡಿ ನೋವು |
+| Malayalam | ഇന്ന് മടിയാണ് | നിർത്തൂ | മുട്ടിന് വേദന |
+| Marathi | आज मूड नाही | थांब | गुडघा दुखतोय |
+| Odia | ଆଜି ଇଚ୍ଛା ନାହିଁ | ବନ୍ଦ କର | ମୁଣ୍ଡ ବୁଲୁଛି |
+| Punjabi | ਅੱਜ ਮਨ ਨਹੀਂ ਕਰਦਾ | ਰੁਕ | ਗੋਡੇ ਵਿੱਚ ਦਰਦ |
+| Tamil | இன்னைக்கு மூடு இல்லை | நிறுத்து | முழங்கால் வலிக்குது |
 
-Choose before starting a set or a voice conversation. The app remembers your preference on this browser. Controls stay in English. Telugu speech has Telugu-script captions with English translations, Hindi speech has Romanized captions with English translations. Reports use English, Hinglish or Tenglish. Speech recognition is guided by your selection.
+Controls stay in English. Hindi uses Romanized captions. Other Indian languages use their native scripts. Fixed workout lines include English subtitles. The [voice library](public/voice) includes counts, seven half-rep jokes, safety replies and rival announcements for each language.
 
 ## Try it in a minute
 
@@ -43,7 +53,8 @@ Complete a guided set to get Mummy’s report and an optional nudge for tomorrow
 | --- | --- | --- |
 | **Sarvam 105B** · `sarvam-105b` | Writes a remark and tomorrow’s nudge after twelve guided squats. Uses language preference and counts for full reps, half reps, excuses, streak and previous set. | [Server route](app/api/summary/route.ts) · [Report card](app/squats/Report.tsx) · [Streak and rivals](lib/habit.ts) |
 | **Bulbul** · `bulbul:v4-flash` | A new name or language triggers a personalized greeting on preview or workout start. The animated portrait follows the audio. | [Runtime TTS route](app/api/welcome/route.ts) · [Playback cache](lib/welcome.ts) · [Telugu dialogue](lib/te.json) |
-| **Saaras** · `saaras:v4` | Transcribes the microphone with `hi-IN`, `te-IN` or `en-IN` and codemix mode. | [Speech endpoint](app/api/voice/route.ts) · [Live audio capture](lib/workout.ts) |
+| **Saaras** · `saaras:v4` | Detects a language on request with `language_code: unknown`. Uses the selected language and codemix for live coaching. | [Speech endpoint](app/api/voice/route.ts) · [Live audio capture](lib/workout.ts) |
+| **Mayura / Sarvam Translate** · `mayura:v1` | Uses automatic source detection for the setup transcript and translates 105B remarks and nudges into Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi and Tamil. Safety decisions never wait for translation. | [Translate API](lib/mayura.ts) · [Picker](app/Language.tsx) · [Reports](app/api/summary/route.ts) |
 | **Sarvam Prism** · `sarvam-prism` | Distinguishes harmless excuses, fatigue, explicit stops, pain, ordinary speech and uncertainty. Clear warning or stop keywords bypass classification. | [Decision request](app/api/voice/route.ts) · [Intent rules](lib/intent.ts) |
 
 **Why two Bulbul paths?** A name is only known at runtime. The server builds a fixed greeting, calls `POST /text-to-speech` with the `roopa_hi_companion` speaker, and returns MP3 audio. The browser saves the most recent successful name and audio on this device. Clear the name to remove both. A blank name or failed synthesis uses the standard ready line for the workout.
@@ -83,6 +94,7 @@ node scripts/set.mjs http://localhost:3000
 node scripts/welcome.mjs http://localhost:3000
 node scripts/habit-browser.mjs http://localhost:3000
 node scripts/languages.mjs http://localhost:3000
+node scripts/detect.mjs http://localhost:3000
 ```
 
 The welcome check uses a real Bulbul call and checks playback, cache reuse after reload, deletion, validation and service failure. To run simulated voice and camera checks with real API calls, generate test speech with `node --env-file=.env scripts/voice.mjs --fixtures`. Save Google's [standing image](https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg) as `.test-voice/standing.jpg` and its [pose image](https://storage.googleapis.com/mediapipe-assets/pose.jpg) as `.test-voice/pose.jpg`.
@@ -95,4 +107,6 @@ node scripts/browser.mjs http://localhost:3000
 
 The habit browser check supplies synthetic landmarks in Chrome and simulates a summary outage. Append `--live-summary` to use one real 105B call. With the speech fixtures installed, use `--pain` instead to interrupt the ninth rep with recorded speech and a local pain classification.
 
-Run `node --env-file=.env scripts/voice.mjs` to generate missing fixed lines. Use `--lang=te` or `--lang=en` for another language, also supported with `--fixtures`. Add `--refresh` to regenerate that library using credits. Run `node scripts/browser.mjs http://localhost:3000 te` or replace `te` with `en` for voice checks with those fixtures. Pass `--te` or `--en` to the habit browser test to switch coach. Check real devices separately for echo, lighting, camera framing, rep accuracy and spoken interruptions.
+The detection test uses real Sarvam calls with a recorded Tamil greeting. Append `--all` to test all 11. Use `node scripts/habit-browser.mjs http://localhost:3000 --ta --live-summary` for Tamil report translation and export with simulated motion.
+
+Run `node --env-file=.env scripts/voice.mjs --lang=ta` to generate missing fixed Tamil lines. Other codes are hi, en, te, bn, gu, kn, ml, mr, od and pa. Add `--refresh` only to intentionally regenerate that library using credits. Speech fixtures for `scripts/browser.mjs` support hi, te and en. Check real devices separately for echo, lighting, camera framing, rep accuracy and spoken interruptions.

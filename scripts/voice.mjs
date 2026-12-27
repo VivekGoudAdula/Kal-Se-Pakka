@@ -1,14 +1,16 @@
 // Offline server-side build step. Only fixed scripts go to Bulbul.
-import { mkdir, writeFile, stat } from 'node:fs/promises';
+import { mkdir, writeFile, stat, readFile } from 'node:fs/promises';
 import hi from '../lib/lines.json' with { type: 'json' };
 import te from '../lib/te.json' with { type: 'json' };
 import en from '../lib/en.json' with { type: 'json' };
 const lang=process.argv.find(s=>s.startsWith("--lang="))?.slice(7)??"hi";
-if(!["hi","te","en"].includes(lang))throw Error("Choose hi, te or en");
+if(!["hi","te","en","ta","kn","ml","bn","mr","gu","pa","od"].includes(lang))throw Error("Unsupported language");
 const lines={hi,te,en}[lang];
+const extra=lines?null:JSON.parse(await readFile('lib/voices/'+lang+'.json','utf8'));
 const key = process.env.SARVAM_API_KEY;
 if (!key) throw Error('Set SARVAM_API_KEY in .env');
 const fixtures = process.argv.includes('--fixtures');
+if(fixtures&&extra)throw Error("No test fixtures for "+lang);
 const directory = (fixtures ? '.test-voice' : 'public/voice')+(lang==="hi"?"":"/"+lang);
 await mkdir(directory,{recursive:true});
 const texts = fixtures ? lang==="te"?{
@@ -27,7 +29,7 @@ const texts = fixtures ? lang==="te"?{
   tired:'मम्मी, मैं थक गया हूँ।',
   pain:'मम्मी, मेरे घुटने में दर्द हो रहा है।',
   stop:'मम्मी, बस हो गया।'
-} : Object.fromEntries(Object.entries(lines).map(([id,line])=>[id,line[1]]));
+} : extra??Object.fromEntries(Object.entries(lines).map(([id,line])=>[id,line[1]]));
 for (const [id,text] of Object.entries(texts)) {
   const path = directory+'/'+id+'.mp3';
   if (!process.argv.includes('--refresh') && (await stat(path).catch(()=>null))?.size) continue;
@@ -38,7 +40,7 @@ for (const [id,text] of Object.entries(texts)) {
     body:JSON.stringify({text,model:'bulbul:v4-flash',language_code:lang+'-IN',
       speaker:fixtures?'aditya_hi_conversational':'roopa_hi_companion',output_audio_codec:'mp3'})
   });
-  if (!res.ok) throw Error('Bulbul HTTP '+res.status);
+  if (!res.ok) throw Error('Bulbul '+lang+'/'+id+' HTTP '+res.status);
   const data = Buffer.from((await res.json()).audios[0],'base64');
   if (data.length<500) throw Error('Empty audio');
   await writeFile(path,data);

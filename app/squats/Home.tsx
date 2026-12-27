@@ -6,7 +6,7 @@ import "./home.css";
 import {remember,streak,type HistoryData,type ReportData} from "../../lib/habit";
 import Report from "./Report";
 import {LanguagePicker} from "../Language";
-import {clipPath,labels,mom,samples,type Language} from "../../lib/language";
+import {captionLang,clipPath,labels,mom,samples,type Language} from "../../lib/language";
 
 type Props={
   lang:Language; select:(lang:Language)=>void;hello:string;
@@ -66,11 +66,11 @@ export default function Home({name,edit,begin,error,result,habit,compare,toggle,
     <div className="homeGrid">
       <div className="poster">
         <div className="portrait"><Mummy speech={speech} pose={speech?"greet":rest?"care":"idle"}/></div>
-        <div className="quote" lang={lang==="hi"?"hi-Latn":lang}>{preview?greeting(preview,lang)[0]:result?.remark||remember(habit,undefined,lang)||hello}</div>
+        <div className="quote" lang={captionLang(lang)}>{preview?greeting(preview,lang)[0]:result?.remark||remember(habit,undefined,lang)||hello}</div>
         <svg className="spark" viewBox="0 0 82 88" fill="#ff642b" aria-hidden="true"><path d="M31 0Q32 31 62 37Q33 40 31 76Q28 42 0 37Q28 33 31 0Z"/><path d="M66 49Q67 66 82 69Q67 71 66 88Q64 71 50 69Q64 66 66 49Z"/></svg>
       </div>
       <div className="intro">
-        <LanguagePicker lang={lang} select={next=>{stop();show("");warn("");select(next)}}/>
+        <LanguagePicker lang={lang} beforeListen={stop} select={next=>{stop();show("");warn("");select(next)}}/>
         <small className="eyebrow">{labels[lang].toUpperCase()} <i/> 1 SET <i/> 12 REPS</small>
         {result?<><h1>{result.title}</h1>
           <p className="summary"><strong>{result.full}</strong> full squats <strong>{result.half}</strong> half squats</p>

@@ -9,7 +9,7 @@ import {Counter,measure,Setup} from "../../lib/squats";
 import Mummy,{type Speech} from "../Mummy";
 import {Workout,type Line} from "../../lib/workout";
 import {useCoach} from "../Language";
-import {mom,rivalName} from "../../lib/language";
+import {mom,rivalName,extra,captionLang} from "../../lib/language";
 import "./camera.css";
 
 const initial={full:0,half:0,angle:0,hint:"Stand sideways to the camera"};
@@ -94,9 +94,9 @@ export default function Squats(){
       const excuses=coach?.excuseCount??0;
       const result:ReportData={full,half,excuses,days:updated.days,best:updated.best,lang,
         challenge:complete&&comparing.current,
-        note:complete?{hi:"Baarah ho gaye! Shabaash, training kisne di hai?",te:"Pannendu ayyaayi! Adi naa bidda!",en:"Twelve! Remind me again, who trained you?"}[lang]:
+        note:extra(lang)?(complete?lines.finish[0]:lines.stop[0]):complete?{hi:"Baarah ho gaye! Shabaash, training kisne di hai?",te:"Pannendu ayyaayi! Adi naa bidda!",en:"Twelve! Remind me again, who trained you?"}[lang]:
           {hi:"Aaj ka effort yaad rahega, beta.",te:"Nee kashtam naaku gurthuntundi, bangaram.",en:"I’ll remember today’s effort, sweetheart."}[lang],
-        nudge:complete?{hi:"Kal mann kare toh phir milte hain!",te:"Repu veelaithe malli kaluddaam!",en:"See you tomorrow if you feel ready!"}[lang]:"",
+        nudge:complete&&!extra(lang)?{hi:"Kal mann kare toh phir milte hain!",te:"Repu veelaithe malli kaluddaam!",en:"See you tomorrow if you feel ready!"}[lang]:"",
         source:complete?"pending":"local"};
       if(safe)card(result);
       if(!complete)return;
@@ -251,7 +251,7 @@ export default function Squats(){
         line.startsWith("roast")||["excuse","later"].includes(line)?"tease":speech?"greet":"idle"}/>
       <div><small>{active?state==="loading"?"GETTING READY":positioning?"GET IN FRAME · MIC OFF":pause?"COUNT PAUSED":"MIC ON · SAY “STOP”":mom(lang).toUpperCase()+" COACH"}</small>
         <h1 aria-live="polite">{pause || ending || (active?stats.hint:"One set with Mummy")}</h1>
-        {(!active||speech||positioning||heard) && <p lang={positioning?"en":lang==="hi"?"hi-Latn":lang}>{positioning?notice||"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:caption[0]}</p>}
+        {(!active||speech||positioning||heard) && <p lang={positioning?"en":captionLang(lang)}>{positioning?notice||"Stand sideways with your shoulder, hip and ankle visible.":active&&!speech?"You · "+heard:caption[0]}</p>}
         {!pause && !positioning && (!active||speech) && caption[2]&&<footer>{caption[2]}</footer>}
       </div>
     </div>}

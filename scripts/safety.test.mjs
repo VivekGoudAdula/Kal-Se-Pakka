@@ -2,6 +2,20 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {decide} from '../lib/intent.ts';
 const roast = {choice:"excuse",confidence:.98,probabilities:{excuse:.99,pain:.001}};
+for(const [pain,stop,tired] of [
+  ["முழங்கால் வலிக்குது","நிறுத்து","சோர்வாக இருக்கிறது"],
+  ["ಮಂಡಿ ನೋವು","ನಿಲ್ಲಿಸು","ಸುಸ್ತಾಗಿದೆ"],
+  ["മുട്ടിന് വേദന","നിർത്തൂ","ക്ഷീണിച്ചു"],
+  ["হাঁটুতে ব্যথা","থামো","আমি ক্লান্ত"],
+  ["माझा गुडघा दुखतोय","थांब","दमलो"],
+  ["મને ચક્કર આવે છે","બંધ કર","થાકી ગયો"],
+  ["ਗੋਡੇ ਵਿੱਚ ਦਰਦ","ਰੁਕ","ਥੱਕ ਗਿਆ"],
+  ["ମୁଣ୍ଡ ବୁଲୁଛି","ବନ୍ଦ କର","ଥକି ଗଲି"]
+]){
+  test(pain,()=>assert.equal(decide(stop+" "+pain,roast),"pain"));
+  test(stop,()=>assert.equal(decide(stop,roast),"stop"));
+  test(tired,()=>assert.equal(decide(tired,roast),"tired"));
+}
 for (const [text,expected] of [
   ["मम्मी घुटने में दर्द है","pain"],["chakkar aa raha hai","pain"],
   ["saans nahi aa rahi","pain"],["seene mein dard","pain"],

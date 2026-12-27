@@ -1,4 +1,5 @@
-import {language,mom} from "../../../lib/language";
+import {extra,language,mom} from "../../../lib/language";
+import {translate} from "../../../lib/mayura";
 let windowStart=0,requests=0;
 const style={hi:"colloquial Hindi in Latin letters with some English",te:"natural Telugu written with English letters (Tenglish), no Hindi. Address them as bangaram",en:"warm Indian English only, without Hindi or Telugu words"};
 const prompt=`
@@ -20,7 +21,7 @@ export async function POST(req:Request){
   if(++requests>10)return fail(429);
   const {full,half,excuses,days,previous}=data;
   const lang=language(req.headers.get("x-ksp-lang"));
-  const persona="You are "+mom(lang)+", a warmly sarcastic Indian mom. Write both fields in "+style[lang]+".";
+  const persona="You are "+mom(lang)+", a warmly sarcastic Indian mom. Write both fields in "+style[extra(lang)?"en":lang]+".";
   try{
     const response=await fetch("https://api.sarvam.ai/v2/chat/completions",{
       method:"POST",cache:"no-store",signal:AbortSignal.any([req.signal,AbortSignal.timeout(12000)]),
@@ -37,6 +38,11 @@ export async function POST(req:Request){
     const counts=[full,half,excuses,days,previous];
     if(/\b(lazy|stupid|fat|loser|useless|idiot|dumb|ugly|nikamm\w*|mota|moti|aalasi|aalsi|somari\w*|baddhakast\w*)\b/i.test(note+" "+nudge))return fail(502);
     if((note+" "+nudge).match(/\d+/g)?.some((n:string)=>!counts.includes(Number(n))))return fail(502);
+    if(extra(lang)){
+      const [remark,tomorrow]=await Promise.all([note,nudge].map(input=>translate(input,"en",lang,key,req.signal)));
+      if(remark.text.length>230||tomorrow.text.length>230)return fail(502);
+      return Response.json({note:remark.text,nudge:tomorrow.text},{headers:{"Cache-Control":"no-store"}});
+    }
     return Response.json({note:note.trim(),nudge:nudge.trim()},{headers:{"Cache-Control":"no-store"}});
   }catch{return fail(502)}
 }

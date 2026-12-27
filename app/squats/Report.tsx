@@ -1,8 +1,10 @@
 import {useState} from "react";
-import {mom} from "../../lib/language";
+import {mom,captionLang,extra} from "../../lib/language";
 import {challengeText,type ReportData} from "../../lib/habit";
 
 async function picture(data:ReportData,challenge:boolean){
+  const family=getComputedStyle(document.documentElement).getPropertyValue("--scripts").trim();
+  await document.fonts.load("600 36px "+family,data.note+data.nudge);
   await document.fonts.ready;
   const canvas=document.createElement("canvas");
   canvas.width=1080;canvas.height=1350;
@@ -12,12 +14,12 @@ async function picture(data:ReportData,challenge:boolean){
   }
   const ink="#281e1a",teal="#075b50",paper="#fff8e9";
   function text(value:string,x:number,y:number,size:number,color=ink,title=false,max=880){
-    c.fillStyle=color;c.font=title?"600 "+size+"px Fredoka":'800 '+size+'px "DM Sans"';
+    c.fillStyle=color;c.font=title?"600 "+size+"px Fredoka":"800 "+size+"px "+family;
     c.fillText(value,x,y,max);
   }
   function wrap(value:string,y:number){
     for(let size=36;size>=18;size-=2){
-      c.font='800 '+size+'px "DM Sans"';
+      c.font="800 "+size+"px "+family;
       const rows=[""];
       for(const word of value.split(/\s+/)){
         const last=rows.length-1;
@@ -83,10 +85,10 @@ export default function Report({data,compare}:{data:ReportData;compare:boolean})
     {challenge&&<p className="victory">{challengeText(data.full,data.lang)}</p>}
     <div aria-live="polite">
       {data.source==="pending"?<p>{coach} is writing your report…</p>:<>
-        <p lang={data.lang+"-Latn"}>{data.note}</p>
+        <p lang={extra(data.lang)?captionLang(data.lang):data.lang+"-Latn"}>{data.note}</p>
         {data.nudge&&<p><strong>Tomorrow</strong> · {data.nudge}</p>}
-        {data.source==="offline"&&<small>105B unavailable · Showing a saved coaching line</small>}
-        {data.source==="105B"&&<small>Written with Sarvam 105B</small>}
+        {data.source==="offline"&&<small>Summary unavailable · Showing a saved coaching line</small>}
+        {data.source==="105B"&&<small>Written with Sarvam 105B{extra(data.lang)?" · Translated by Mayura":""}</small>}
       </>}
     </div>
     {data.source!=="pending"&&<div className="exports">

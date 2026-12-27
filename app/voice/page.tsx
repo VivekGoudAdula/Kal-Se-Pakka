@@ -2,7 +2,7 @@
 
 import {useEffect, useRef, useState} from "react";
 import {useCoach,LanguagePicker} from "../Language";
-import {clipPath,labels,mom,samples} from "../../lib/language";
+import {captionLang,clipPath,labels,mom,samples,type Language} from "../../lib/language";
 import {guard, type Intent} from "../../lib/intent";
 import {listen} from "../../lib/listen";
 import Mummy, {type Speech} from "../Mummy";
@@ -14,11 +14,10 @@ const titles = {
   listening:"I’m listening…", waiting:"Paused · Checking in",
   stopped:"Stopped", rest:"Take a break"
 };
-const clipsByLanguage = {hi:new Map<Line,AudioBuffer>(),te:new Map<Line,AudioBuffer>(),en:new Map<Line,AudioBuffer>()};
 
 export default function Home(){
   const {lang,lines,select}=useCoach();
-  const clips=clipsByLanguage[lang];
+  const cache=useRef<{lang:Language;clips:Map<Line,AudioBuffer>}|null>(null);
   const [phase,set] = useState<keyof typeof titles>("idle");
   const [line,say] = useState<Line>("hello");
   const [heard,show] = useState("");
@@ -44,6 +43,8 @@ export default function Home(){
 
   async function begin(){
     cancel.current();
+    if(cache.current?.lang!==lang)cache.current={lang,clips:new Map()};
+    const clips=cache.current.clips;
     const controller = new AbortController();
     const {signal} = controller;
     let stream:MediaStream|undefined, ctx:AudioContext|undefined, lock:WakeLockSentinel|undefined;
@@ -143,7 +144,7 @@ export default function Home(){
   return <main className={careful?"care":""}>
     <header><b>Kal Se Pakka<span>.</span></b>{busy?<button className="stop" onClick={stop}>■ Stop</button>:<Link className="mode" href="/squats">Live workout →</Link>}</header>
     <section>
-      <div className="bubble" lang={lang==="hi"?"hi-Latn":lang}>{lines[line][0]}</div>
+      <div className="bubble" lang={captionLang(lang)}>{lines[line][0]}</div>
       <Mummy speech={speech} pose={
         phase==="listening" || phase==="waiting" ? "listen" :
         careful || line==="stop" ? "care" :
