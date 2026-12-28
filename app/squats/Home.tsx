@@ -1,4 +1,5 @@
 import {moves,type Move} from "../../lib/moves";
+import FindMove from "./FindMove";
 import Scan from "./Scan";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
@@ -91,6 +92,7 @@ export default function Home({move,choose,name,edit,begin,error,result,habit,com
           <div className="movePicker" role="group" aria-label="Choose exercise">
             {(Object.keys(moves) as Move[]).map(key=><button key={key} type="button" onClick={()=>pick(key)}>{key}</button>)}
           </div>
+          <FindMove key={lang} lang={lang} choose={pick}/>
           <Scan choose={pick}/>
           <nav><button onClick={()=>go("name")}>← Edit name</button></nav>
         </>:<>

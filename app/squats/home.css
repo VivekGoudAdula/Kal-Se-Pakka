@@ -113,3 +113,9 @@ body:has(.lobby){background:radial-gradient(ellipse at 85% 55%,#ffe3b7,transpare
   .splash,.movePicker,.intro form{animation:stepIn .32s ease-out}
   @keyframes stepIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 }
+.lobby .finder input{padding:12px;background:white;color:var(--ink);border:1px solid #bfa78e;border-radius:10px;font:inherit}
+.lobby .finder button{padding:12px 14px;margin:8px 8px 0 0;border-radius:12px;background:#075b50;color:white;text-decoration:none}
+.lobby .finder button:disabled{opacity:.5}
+.lobby .finder div:not(:empty){margin-top:10px;font-size:15px}
+.lobby .finder section button{display:block;text-align:left;width:100%}
+.lobby .finder small{display:block;font-weight:400;margin-top:4px}

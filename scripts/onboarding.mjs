@@ -16,12 +16,12 @@ try{
   await fits();
   await page.getByPlaceholder("Your first name").fill("Vivek");
   await click(/^Continue/);
-  await page.locator(".scan summary").click();
+  await page.locator(".scan:not(.finder) summary").click();
   await page.locator('input[type=file]').setInputFiles('docs/tamil-report.png');
   await fits();
   assert.equal(scans,0);
   await click(/Send to Sarvam/);
-  await page.getByText("Use Squats",{exact:false}).waitFor({timeout:60000}).catch(async()=>{throw Error(await page.locator(".scan").innerText())});
+  await page.getByText("Use Squats",{exact:false}).waitFor({timeout:60000}).catch(async()=>{throw Error(await page.locator(".scan:not(.finder)").innerText())});
   assert.equal(scans,1);
   await click(/Use Squats/);
   await page.getByRole("button",{name:/Start workout/}).waitFor();

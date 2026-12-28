@@ -17,14 +17,16 @@ The most important interaction takes two sentences. Say **“Mummy, mann nahi ka
   <img src="docs/ready.jpg" width="30%" alt="Side-view setup instructions for push-ups before starting">
 </p>
 
-[Six Sarvam products](#six-sarvam-products) · [Demo walkthrough](#demo-walkthrough) · [Exercise tracking](#exercise-tracking) · [Language examples](#language-examples) · [Voice decisions](#voice-decisions) · [Reports and streaks](#reports-and-streaks) · [Privacy](#privacy) · [Tests](#reproduce-the-checks)
+[Eight Sarvam integrations](#eight-sarvam-integrations) · [Demo walkthrough](#demo-walkthrough) · [Exercise tracking](#exercise-tracking) · [Language examples](#language-examples) · [Voice decisions](#voice-decisions) · [Reports and streaks](#reports-and-streaks) · [Privacy](#privacy) · [Tests](#reproduce-the-checks)
 
-## Six Sarvam products
+## Eight Sarvam integrations
 
 Each product has a specific job. A single rep requires no cloud call. MediaPipe estimates joint positions in the browser, the counter decides when a movement is complete, and the browser plays an existing Bulbul clip. Sarvam’s live APIs handle new input, such as a spoken sentence, a first name, an uploaded plan or a completed set.
 
 | Sarvam product | What it does here | How to verify it | Source |
 | --- | --- | --- | --- |
+| **Dictate** · `dictate-v1` | Writes an editable description of a movement from a short spoken clip. | On the picker expand **Forgot the name?** and tap **Speak**. Review the text before searching. | [Microphone and editor](app/squats/FindMove.tsx) · [Dictate route](app/api/find/route.ts) |
+| **Token Factory** · `embeddinggemma-2` | Ranks the six workouts by meaning using the Embeddings API. | Type “lift both arms out sideways to shoulder height” and tap **Find moves**. Look for lateral raises. | [Embeddings request](app/api/find/route.ts) · [Ranking](lib/find.ts) |
 | **Saaras** · `saaras:v4` | Turns speech into a transcript in code-mixed mode. Also identifies the spoken language during setup. | Tap **Auto-detect**, speak a complete sentence and pause. Look for the transcript and selected language. | [Voice route](app/api/voice/route.ts) · [Capture](lib/listen.ts) |
 | **Sarvam Prism** · `sarvam-prism` | Classifies an utterance as an excuse, fatigue, pain, a stop, harmless conversation or uncertainty. | Try an excuse in voice practice. A clear stop can bypass Prism. | [Classification request](app/api/voice/route.ts) · [Decision rules](lib/intent.ts) |
 | **Bulbul** · `bulbul:v4-flash` | Gives Mummy her voice. Generates personalized greetings on demand and fixed workout audio ahead of time. | Enter a new first name and tap **Hear Mummy**. Compare the [squat joke](public/voice/roast7.mp3) and [pain response](public/voice/pain.mp3). | [Welcome route](app/api/welcome/route.ts) · [Voice generator](scripts/voice.mjs) · [Playback](lib/workout.ts) |
@@ -43,6 +45,9 @@ flowchart TD
   D --> E[Bulbul greeting]
   E --> F[Pick exercise]
   F --> G[Manual selection]
+  F --> V[Dictate or type a description]
+  V --> W[Review text and search with Token Factory]
+  W --> I
   F --> H[Optional image to Document AI]
   H --> I[Confirm suggestion]
   G --> J[Start guided set]
@@ -82,6 +87,14 @@ flowchart TD
 | [**Voice practice**](https://kal-se-pakka-sarvam.vercel.app/voice) | Microphone | Try an excuse, request rest or say stop without exercising. Unlike guided mode, practice turns the mic off during playback. |
 
 For a short review, try the spoken examples in voice practice first. Use a separate guided set for the 12-rep finish. A pain check ends the current set, so it won’t lead to a celebratory completion card.
+
+### Describe a move in your own words
+
+On **Pick your move**, open **Forgot the name? Describe a move**. Type directly or tap **Speak**, describe a movement in the selected coach language and pause. The browser releases the microphone and sends a single clip to Sarvam Dictate via `POST /api/find`. Edit any mistakes before choosing **Find moves**. A degraded Dictate response is labeled as a raw transcript.
+
+Search sends the edited description and six fixed exercise descriptions to Token Factory's `POST /v2/embeddings`. The server uses the query and document prefixes for EmbeddingGemma 2, then ranks the unit vectors by dot product. Each result includes setup instructions. Review the closest two or use the original buttons. These are relative matches from a small catalog, not form analysis or medical recommendations. Search never starts the camera, changes the streak or chooses an exercise automatically. Neither the voice clip nor the query is saved by the app.
+
+[Dictate documentation](https://docs.sarvam.ai/api/api-guides-tutorials/dictate/overview) · [Token Factory model guide](https://docs.sarvam.ai/api/token-factory/models/embeddinggemma-2)
 
 ### Scan a workout image
 
@@ -255,13 +268,14 @@ Use a local production server and installed Chrome. Tests below assume port 3000
 node --experimental-strip-types --test "scripts/*.test.mjs"
 node scripts/set.mjs http://localhost:3000
 node scripts/onboarding.mjs http://localhost:3000
+node scripts/find.mjs http://localhost:3000
 node scripts/welcome.mjs http://localhost:3000
 node scripts/habit-browser.mjs http://localhost:3000
 node scripts/languages.mjs http://localhost:3000
 node scripts/detect.mjs http://localhost:3000
 ```
 
-The onboarding check opens mobile-sized Chrome, verifies the spoken greeting, confirms file selection alone sends no scan, then makes a real Document AI request using the public Tamil sample. It checks confirmation and switching to push-ups.
+The find check uses a public voice clip for a live Dictate request and two live Token Factory searches. The onboarding check opens mobile-sized Chrome, verifies the spoken greeting, confirms file selection alone sends no scan, then makes a real Document AI request using the public Tamil sample. It checks confirmation and switching to push-ups.
 
 The welcome check uses a real Bulbul call and checks playback, cache reuse after reload, deletion, validation and service failure. To run simulated voice and camera checks with real API calls, generate test speech with `node --env-file=.env scripts/voice.mjs --fixtures`. Save Google's [standing image](https://storage.googleapis.com/mediapipe-assets/male_full_height_hands.jpg) as `.test-voice/standing.jpg` and its [pose image](https://storage.googleapis.com/mediapipe-assets/pose.jpg) as `.test-voice/pose.jpg`.
 
