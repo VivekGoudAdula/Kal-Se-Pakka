@@ -20,6 +20,7 @@ try{
     setInterval(()=>canvas.getContext("2d").drawImage(photo,0,0),80);
     navigator.mediaDevices.getUserMedia=async options=>{
       if(options.audio)throw Error("Unexpected audio");
+      window.constraints=options.video;
       return window.camera;
     };
   },(await readFile(process.argv[3]||".test-voice/pose.jpg")).toString("base64"));
@@ -31,6 +32,13 @@ try{
     const c=document.querySelector("canvas");
     return c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(v=>v);
   }));
+  assert(await page.evaluate(()=>{
+    const video=document.querySelector(".view video"),canvas=document.querySelector(".view canvas");
+    const fit=el=>getComputedStyle(el).objectFit==="contain";
+    return !window.constraints.aspectRatio && window.constraints.resizeMode.ideal==="none" &&
+      fit(video)&&fit(canvas)&&video.clientWidth===canvas.clientWidth&&video.clientHeight===canvas.clientHeight&&
+      video.videoWidth===canvas.width&&video.videoHeight===canvas.height;
+  }),"Preview and skeleton must show the same uncropped camera frame");
   await page.screenshot({path:".next/camera-check.png"});
   await page.locator(".stop").click();
   assert(await page.evaluate(()=>window.camera.getTracks().every(t=>t.readyState==="ended")));

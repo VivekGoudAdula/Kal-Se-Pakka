@@ -149,7 +149,12 @@ export default function Squats(){
         }catch{return fail("Couldn’t load the coach’s voice. Check your connection and retry.")}
         if(ended)return;
       }
-      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:{facingMode:"user",width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}}});
+      // The stage is portrait, but the native front camera may be 4:3 or landscape.
+      // Prefer an uncropped capture mode and let CSS fit the entire sensor image.
+      const camera:MediaTrackConstraints & {resizeMode:{ideal:string}}={
+        facingMode:{ideal:"user"},resizeMode:{ideal:"none"},height:{ideal:720}
+      };
+      stream=await navigator.mediaDevices.getUserMedia({audio:coached?{echoCancellation:true,noiseSuppression:true,autoGainControl:false}:false,video:camera});
       if(ended){stream.getTracks().forEach(t=>t.stop());return}
       stream.getVideoTracks()[0].onended=()=>fail("Camera disconnected. Please reconnect and retry.");
       if(coach){
@@ -191,11 +196,13 @@ export default function Squats(){
         previous=video.currentTime;last=now;
         try{
           const w=video.videoWidth,h=video.videoHeight;
-          if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
+          if(!w||!h)return;
+          if(canvas.width!==w || canvas.height!==h){
+            canvas.width=w;canvas.height=h;
+            canvas.parentElement?.style.setProperty("--camera-ratio",String(w/h));
+          }
           const points=detector.detectForVideo(video,now).landmarks[0]??[];
-          const visibleWidth=Math.min(1,9*h/(16*w)),visibleHeight=Math.min(1,16*w/(9*h));
-          const framed=points.map(p=>Math.abs(p.x-.5)>visibleWidth*.49 || Math.abs(p.y-.5)>visibleHeight*.49?{...p,visibility:0}:p);
-          const sample=squat?measure(framed,w,h,counter.side):motion(move,framed,w,h,counter.side);
+          const sample=squat?measure(points,w,h,counter.side):motion(move,points,w,h,counter.side);
           if(waiting && setup.ready(sample,points,now)){
             waiting=false;
             position(false);

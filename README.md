@@ -108,7 +108,7 @@ Search sends the edited description and six fixed exercise descriptions to Token
 
 ## Exercise tracking
 
-[MediaPipe Pose Landmarker Lite](public/pose-lite.task) tracks one person. The app draws the detected joints over the mirrored preview and ignores landmarks outside the visible crop. The counter looks for a starting posture, movement away from it, a sustained target position and a return. A single frame at the target does not earn a rep.
+[MediaPipe Pose Landmarker Lite](public/pose-lite.task) tracks one person. The portrait stage fits the entire mirrored camera feed and skeleton without cropping. Dark margins are expected when the camera and screen have different proportions. The counter looks for a starting posture, movement away from it, a sustained target position and a return. A single frame at the target does not earn a rep.
 
 | Exercise | Position the phone | What the counter looks for |
 | --- | --- | --- |
