@@ -258,8 +258,8 @@ export default function Squats(){
       <div><small>{squat?"KNEE ANGLE":move==="Knee lifts"?"HIP LIFT":move==="Push-ups"||move==="Arm curls"?"ELBOW":"ARM LIFT"}</small><strong>{active&&stats.angle?stats.angle+"°":"—"}</strong></div>
     </div>
     {guided&&state==="tracking"&&!positioning&&!pause&&<button className={"race"+(stats.full>=9?" passed":"")} onClick={()=>toggle(!compare)}
-      aria-pressed={compare} aria-label="Fictional rivals">
-      {compare?<><span>Fictional · You {stats.full}</span><b lang={lang==="te"?"te":"en"}>{rivalName(lang,stats.full>8)} {opponent.score}</b><span>Hide</span></>:"Show fictional rivals"}
+      aria-pressed={compare} aria-label={compare?"Hide fictional rival scoreboard":"Show fictional rival scoreboard"} data-testid="rival-scoreboard">
+      {compare?<><span>FICTIONAL RACE · YOU {stats.full}</span><b lang={lang==="te"?"te":"en"}>{rivalName(lang,stats.full>8)} <strong>{opponent.score}</strong></b><span>Hide</span></>:"Show fictional rivals"}
     </button>}
     {guided && <div className="coach">
       <Mummy speech={speech} pose={pause?"listen":["pain","unsure","tired","stop"].includes(line)?"care":

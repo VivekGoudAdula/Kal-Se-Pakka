@@ -50,6 +50,10 @@
 .live .score div+div{border-color:#fff3}
 .live .score small,.live .coach small,.live article small{color:#ffbb83}
 .live .score strong{font-size:clamp(24px,4.5vmin,42px)}
+.live .race{position:absolute;top:calc(var(--edge) + 92px);left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:12px;max-width:calc(100% - 2 * var(--edge));padding:9px 14px;border:1px solid #ffffff45;border-radius:18px;background:#23171ceb;color:#fffaf0;box-shadow:0 3px 12px #0004;font-size:clamp(10px,1.7vmin,14px);letter-spacing:.3px}
+.live .race b{color:#ffbf88}
+.live .race b strong{font-size:1.2em;color:#fffaf0}
+.live .race.passed{border-color:#ff9b56;box-shadow:0 0 0 2px #ff9b5633,0 3px 12px #0004}
 .live .coach{display:contents}
 .live .coach canvas{
   position:absolute;left:calc(var(--edge) + var(--avatar) / 2);

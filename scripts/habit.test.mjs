@@ -8,6 +8,13 @@ test('rival stays ahead until eight and changes only after passing',()=>{
   assert.equal(rival(9).name,"Verma ji ki beti");
   assert.equal(rival(12).score,12);
 });
+test('rival milestones move the goalposts predictably',()=>{
+  assert.equal(rival(0).name,"Sharma ji ka beta");
+  assert.equal(rival(8).score,8);
+  assert.equal(rival(9).name,"Verma ji ki beti");
+  assert.equal(rival(9).score,12);
+  assert.equal(rival(12).score,12);
+});
 test('same-day repeats preserve best, zero reps do not count',()=>{
   assert.equal(record(emptyHistory,0,100),emptyHistory);
   const h=record(record(emptyHistory,12,100),4,100);
